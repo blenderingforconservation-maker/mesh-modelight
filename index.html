@@ -4,20 +4,16 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="theme-color" content="#010604" />
-<title>Mesh decimate</title>
+<title>Mesh decimate · Editor y Optimizador GLB</title>
 <!--
-  Mesh decimate: herramienta interna de optimización de GLB.
-  Este documento HTML no contiene código copiado del sitio de terceros
-  utilizado como referencia funcional. La operación depende de bibliotecas
-  abiertas cargadas desde CDN (no empaquetadas con este archivo):
+  Mesh decimate: herramienta interna de edición espacial y optimización de GLB.
+  La operación depende de bibliotecas abiertas cargadas desde CDN:
   * glTF Transform 4.5.0 - Don McCurdy y colaboradores - licencia MIT
     https://github.com/donmccurdy/glTF-Transform/blob/main/LICENSE.md
   * meshoptimizer 0.25.0 - Arseny Kapoulkine y colaboradores - licencia MIT
     https://github.com/zeux/meshoptimizer/blob/master/LICENSE.md
   * model-viewer 4.1.0 - Google LLC y colaboradores - licencia Apache 2.0
     https://github.com/google/model-viewer/blob/master/LICENSE
-  Las bibliotecas mantienen sus respectivos derechos y licencias.
-  No se declara afiliación con sus autores ni con herramientas de terceros.
 -->
 <script>
   self.ModelViewerElement = self.ModelViewerElement || {};
@@ -65,7 +61,6 @@ body {
     radial-gradient(ellipse at 50% 105%, rgba(0, 135, 53, .12), transparent 58%),
     linear-gradient(180deg, #010403 0%, #020805 58%, #010604 100%);
 }
-/* Cuadrícula holográfica: acentuada en la zona inferior y desvanecida hacia arriba. */
 body::before {
   content: "";
   position: fixed;
@@ -94,9 +89,18 @@ body::after {
   background: radial-gradient(ellipse at 50% 115%, rgba(32, 255, 116, .10), transparent 50%);
 }
 header, main, footer { position: relative; z-index: 1; }
-header { max-width: 1640px; margin: auto; padding: 27px 25px 9px; }
+header {
+  max-width: 1640px;
+  margin: auto;
+  padding: 24px 25px 8px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
 h1 {
-  font-size: clamp(1.75rem, 3vw, 2.4rem);
+  font-size: clamp(1.75rem, 3vw, 2.35rem);
   line-height: 1.15;
   font-weight: 750;
   letter-spacing: -.025em;
@@ -104,6 +108,7 @@ h1 {
   color: var(--text);
   text-shadow: 0 0 22px rgba(50, 255, 120, .14);
 }
+.header-sub { font-size: .82rem; color: var(--muted); }
 a { color: var(--accent); }
 button, input, select { font: inherit; }
 button { cursor: pointer; }
@@ -117,7 +122,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, .drop:focus-vis
   margin: auto;
   padding: 12px 25px 45px;
   display: grid;
-  grid-template-columns: clamp(292px, 26vw, 368px) minmax(0, 1fr);
+  grid-template-columns: clamp(315px, 29vw, 415px) minmax(0, 1fr);
   gap: 20px;
   align-items: start;
 }
@@ -133,13 +138,13 @@ button:focus-visible, input:focus-visible, select:focus-visible, .drop:focus-vis
 .leftcol, .rightcol { display: grid; gap: 15px; min-width: 0; }
 .leftcol .panel { padding: 15px 16px; }
 .section-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 13px; }
-.section-title h2 { margin: 0; font-size: 1.13rem; letter-spacing: -.02em; }
-.rightcol .section-title h2 { font-size: 1.27rem; }
+.section-title h2 { margin: 0; font-size: 1.08rem; letter-spacing: -.02em; }
+.rightcol .section-title h2 { font-size: 1.24rem; }
 .step { font-weight: 800; color: #00230f; background: var(--accent); border-radius: 7px; padding: 3px 8px; font-size: .73rem; }
 .drop {
   border: 1.5px dashed rgba(88,255,162,.5);
   border-radius: 11px;
-  min-height: 140px;
+  min-height: 132px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -151,64 +156,220 @@ button:focus-visible, input:focus-visible, select:focus-visible, .drop:focus-vis
   cursor: pointer;
 }
 .drop.drag { border-color: #c1ffd9; background: #123922; transform: scale(1.01); }
-.drop svg { width: 29px; height: 29px; margin-bottom: 6px; stroke: var(--accent); }
-.drop strong { font-size: .89rem; }
-.drop small { color: var(--muted); max-width: 300px; margin-top: 5px; font-size: .71rem; }
-.choose { margin-top: 9px; display: inline-block; border-radius: 7px; background: #123a23; border: 1px solid #2a7a4b; padding: 7px 11px; font-size: .76rem; font-weight: 750; color: #c7ffd9; }
+.drop svg { width: 28px; height: 28px; margin-bottom: 5px; stroke: var(--accent); }
+.drop strong { font-size: .88rem; }
+.drop small { color: var(--muted); max-width: 300px; margin-top: 4px; font-size: .71rem; }
+.choose { margin-top: 8px; display: inline-block; border-radius: 7px; background: #123a23; border: 1px solid #2a7a4b; padding: 6px 11px; font-size: .75rem; font-weight: 750; color: #c7ffd9; }
 .file-info { display: none; justify-content: space-between; gap: 8px; align-items: center; margin-top: 10px; background: #0b2819; border: 1px solid var(--line); border-radius: 9px; padding: 8px; }
 .file-info.show { display: flex; }
-.file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: .84rem; }
-.sub { font-size: .74rem; color: var(--muted); }
+.file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: .83rem; }
+.sub { font-size: .73rem; color: var(--muted); }
 .control { padding: 10px 0; border-top: 1px solid var(--line); }
 .control:first-of-type { border-top: 0; }
-.control-head { display: flex; justify-content: space-between; gap: 9px; align-items: center; margin-bottom: 6px; }
-.control-head label { font-weight: 650; font-size: .82rem; }
-.control-head output { font-size: .8rem; color: var(--accent); font-weight: 700; white-space: nowrap; }
-.hint { font-size: .75rem; color: var(--muted); margin: 3px 0 0; }
+.control-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 5px; }
+.control-head label { font-weight: 650; font-size: .8rem; display: flex; align-items: center; gap: 6px; }
+.control-head output { font-size: .78rem; color: var(--accent); font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hint { font-size: .73rem; color: var(--muted); margin: 4px 0 0; }
 .check { display: flex; align-items: flex-start; gap: 9px; cursor: pointer; }
-.check input { accent-color: var(--accent); width: 17px; height: 17px; flex: none; margin-top: 3px; }
-.check strong { font-size: .84rem; }
-.check small { display: block; color: var(--muted); font-size: .72rem; margin-top: 3px; line-height: 1.38; }
-input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-select { border: 1px solid rgba(71, 255, 148, .38); background: #081c11; color: var(--text); border-radius: 7px; padding: 7px; width: 100%; margin-top: 5px; font-size: .79rem; }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.pill { background: #123922; color: #b8ffce; border: 1px solid rgba(69,255,145,.45); padding: 3px 8px; border-radius: 99px; font-size: .73rem; }
-.btn { width: 100%; padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(69,255,145,.4); background: #102b1b; color: var(--text); font-weight: 800; display: flex; gap: 8px; align-items: center; justify-content: center; }
+.check input { accent-color: var(--accent); width: 16px; height: 16px; flex: none; margin-top: 3px; }
+.check strong { font-size: .82rem; }
+.check small { display: block; color: var(--muted); font-size: .71rem; margin-top: 2px; line-height: 1.35; }
+input[type=range] { width: 100%; accent-color: var(--accent); cursor: pointer; margin: 2px 0; }
+select { border: 1px solid rgba(71, 255, 148, .38); background: #081c11; color: var(--text); border-radius: 7px; padding: 7px; width: 100%; margin-top: 5px; font-size: .78rem; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.pill { background: #123922; color: #b8ffce; border: 1px solid rgba(69,255,145,.45); padding: 3px 8px; border-radius: 99px; font-size: .72rem; }
+.axis-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  font-size: .68rem;
+  font-weight: 850;
+  color: #011f0e;
+}
+.axis-x { background: #ff7b93; color: #2b0009; }
+.axis-y { background: #55ffa0; color: #00230f; }
+.axis-z { background: #66d9ff; color: #001f2b; }
+.quick-rot {
+  display: flex;
+  gap: 5px;
+  margin-top: 4px;
+  margin-bottom: 6px;
+}
+.quick-rot button {
+  flex: 1;
+  background: #0c2618;
+  border: 1px solid rgba(71, 255, 148, .28);
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 3px 6px;
+  font-size: .7rem;
+  font-weight: 700;
+}
+.quick-rot button:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--text);
+  background: #143d26;
+}
+.crop-box-group {
+  background: rgba(4, 18, 11, .68);
+  border: 1px solid rgba(71, 255, 148, .18);
+  border-radius: 9px;
+  padding: 9px 10px;
+  margin-bottom: 8px;
+}
+.crop-box-group:last-of-type { margin-bottom: 0; }
+.crop-dual {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+.crop-dual div label {
+  display: flex;
+  justify-content: space-between;
+  font-size: .71rem;
+  color: var(--muted);
+}
+.crop-dual div output {
+  color: var(--strong);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.btn {
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(69,255,145,.4);
+  background: #102b1b;
+  color: var(--text);
+  font-weight: 800;
+  font-size: .84rem;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  transition: background .15s, border-color .15s;
+}
 .btn.primary { background: var(--accent); color: #002713; border: 0; box-shadow: 0 0 22px rgba(39,255,108,.12); }
 .btn.primary:hover:not(:disabled) { background: #8affb7; }
+.btn.secondary { background: #143823; color: #d4ffe4; border-color: rgba(85,255,160,.5); }
+.btn.secondary:hover:not(:disabled) { background: #1c4c30; }
 .btn.ghost { background: #0b2517; }
+.btn.ghost:hover:not(:disabled) { background: #123823; }
+.btn.sm { padding: 8px 10px; font-size: .76rem; border-radius: 8px; }
 .btn.ghost[hidden], .results[hidden], .hide[hidden], .progress-box[hidden] { display: none; }
 .actionbox { display: grid; gap: 9px; }
 .status { font-size: .78rem; color: var(--muted); min-height: 1.5em; margin: 0; }
 .status.error { color: var(--bad); }
 .status.good { color: var(--accent); }
+.status.warn { color: var(--warn); }
 .progress-track { height: 7px; border-radius: 10px; background: #163d25; overflow: hidden; margin-top: 8px; }
-.progressbar { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
-.progress-label { font-size: .8rem; color: var(--muted); }
-.viewer {
+.progressbar { height: 100%; width: 0; background: var(--accent); transition: width .25s; }
+.progress-label { font-size: .79rem; color: var(--muted); }
+.viewer-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 11px;
+}
+.switches {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  flex: 1;
+  min-width: 260px;
+}
+.switches button {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #091d11;
+  color: var(--muted);
+  padding: 9px 10px;
+  font-weight: 750;
+  font-size: .79rem;
+}
+.switches button.active {
+  border-color: #63ffa4;
+  background: #17462a;
+  color: #e6ffed;
+}
+.hud-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: .77rem;
+  background: #0a2315;
+  border: 1px solid var(--line);
+  padding: 7px 11px;
+  border-radius: 9px;
+  cursor: pointer;
+  user-select: none;
+}
+.hud-toggle input { accent-color: var(--accent); margin: 0; }
+.viewer-stage {
+  position: relative;
   width: 100%;
   height: clamp(480px, 63vh, 760px);
-  display: block;
-  background: radial-gradient(ellipse at 50% 50%, #113b23 0%, #07170e 60%, #020905 100%);
-  border: 1px solid rgba(85,255,160,.35);
   border-radius: 13px;
+  overflow: hidden;
+  border: 1px solid rgba(85,255,160,.35);
+  background: radial-gradient(ellipse at 50% 50%, #113b23 0%, #07170e 60%, #020905 100%);
+}
+.viewer {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: transparent;
   --poster-color: transparent;
 }
-.switches { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 12px; }
-.switches button { border: 1px solid var(--line); border-radius: 9px; background: #091d11; color: var(--muted); padding: 11px; font-weight: 750; }
-.switches button.active { border-color: #63ffa4; background: #17462a; color: #e6ffed; }
-.preview-empty { font-size: .82rem; color: var(--muted); margin: 12px 0 0; }
-.rightcol #results { padding: 23px; }
+.crop-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+.viewer-badge-bar {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  pointer-events: none;
+  z-index: 3;
+}
+.hud-chip {
+  background: rgba(3, 15, 9, .86);
+  border: 1px solid rgba(85, 255, 160, .35);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: .72rem;
+  color: #d2ffe2;
+  backdrop-filter: blur(4px);
+  font-variant-numeric: tabular-nums;
+}
+.preview-empty { font-size: .8rem; color: var(--muted); margin: 10px 0 0; }
+.rightcol #results { padding: 22px; }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.metric { background: rgba(6, 30, 15, .93); border: 1px solid var(--line); border-radius: 11px; padding: 17px 16px; }
-.metric span { display: block; font-size: .77rem; color: var(--muted); }
-.metric strong { display: block; font-size: clamp(1.25rem, 1.75vw, 1.8rem); margin-top: 7px; color: #f1fff4; overflow-wrap: anywhere; }
-.savings { text-align: center; background: linear-gradient(90deg,#0c331d,#13512a); border-radius: 12px; border: 1px solid rgba(75,255,135,.36); padding: 19px; margin: 14px 0 0; }
-.savings strong { display: block; font-size: 2.5rem; color: var(--strong); }
-.savings span { color: #c4e7d3; font-size: .86rem; }
+.metric { background: rgba(6, 30, 15, .93); border: 1px solid var(--line); border-radius: 11px; padding: 15px; }
+.metric span { display: block; font-size: .75rem; color: var(--muted); }
+.metric strong { display: block; font-size: clamp(1.18rem, 1.65vw, 1.68rem); margin-top: 6px; color: #f1fff4; overflow-wrap: anywhere; }
+.savings { text-align: center; background: linear-gradient(90deg,#0c331d,#13512a); border-radius: 12px; border: 1px solid rgba(75,255,135,.36); padding: 18px; margin: 14px 0 0; }
+.savings strong { display: block; font-size: 2.35rem; color: var(--strong); }
+.savings span { color: #c4e7d3; font-size: .85rem; }
 .savings.worse { background: #3e2a21; border-color: #805f3c; }
 .savings.worse strong { color: #ffcf81; }
-.log { font-family: ui-monospace,SFMono-Regular,Consolas,monospace; font-size: .7rem; white-space: pre-wrap; color: #b5ddca; background: #06170d; border: 1px solid var(--line); border-radius: 9px; padding: 10px; max-height: 126px; overflow: auto; margin-top: 8px; }
+.log { font-family: ui-monospace,SFMono-Regular,Consolas,monospace; font-size: .7rem; white-space: pre-wrap; color: #b5ddca; background: #06170d; border: 1px solid var(--line); border-radius: 9px; padding: 10px; max-height: 150px; overflow: auto; margin-top: 8px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 .site-footer {
   max-width: 1640px;
@@ -220,29 +381,17 @@ select { border: 1px solid rgba(71, 255, 148, .38); background: #081c11; color: 
   letter-spacing: .025em;
   border-top: 1px solid rgba(65,255,142,.19);
 }
-@media(max-width: 950px) {
-  .shell { grid-template-columns: minmax(260px, 34%) minmax(0, 1fr); gap: 14px; padding: 12px 14px 35px; }
+@media(max-width: 980px) {
+  .shell { grid-template-columns: minmax(290px, 38%) minmax(0, 1fr); gap: 14px; padding: 12px 14px 35px; }
   header { padding-left: 14px; padding-right: 14px; }
-  .viewer { height: clamp(400px, 56vh, 570px); }
+  .viewer-stage { height: clamp(400px, 56vh, 570px); }
   .stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .metric { padding: 12px; }
-  .site-footer { margin: 0 14px; }
 }
-@media(max-width: 700px) {
+@media(max-width: 740px) {
   .shell { grid-template-columns: 1fr; }
   .rightcol { grid-row: 2; }
-  .viewer { height: clamp(330px, 52vh, 510px); }
-  .stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .leftcol .drop { min-height: 130px; }
-}
-@media(max-width: 480px) {
-  header { padding-top: 19px; }
-  .shell { padding: 10px 11px 29px; }
-  .panel, .rightcol #results { padding: 15px; }
-  .grid2 { grid-template-columns: 1fr; }
-  .metric strong { font-size: 1.26rem; }
-  .stats { gap: 8px; }
-  .site-footer { padding: 12px 9px 27px; }
+  .viewer-stage { height: clamp(340px, 52vh, 500px); }
+  .switches { grid-template-columns: 1fr; }
 }
 @media(prefers-reduced-motion: reduce) {
   .drop, .progressbar { transition: none; }
@@ -252,139 +401,1713 @@ select { border: 1px solid rgba(71, 255, 148, .38); background: #081c11; color: 
 <body>
 <header>
   <h1>Mesh decimate</h1>
+  <span class="header-sub">Edición espacial (Rotación + Recorte 3 Ejes + Pivote WebAR) y Compresión GLB</span>
 </header>
 <main class="shell">
   <div class="leftcol">
+    <!-- PASO 01: CARGA -->
     <section class="panel" aria-labelledby="upload-title">
       <div class="section-title"><h2 id="upload-title">Cargar modelo GLB</h2><span class="step">01</span></div>
       <div id="drop" class="drop" role="button" tabindex="0" aria-label="Elegir archivo GLB o arrastrarlo aquí">
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m0 0L7 8m5-5l5 5M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
         <strong>Arrastra aquí tu archivo .glb</strong>
-        <small>O elige un archivo desde tu dispositivo. Los datos se procesan localmente en este navegador.</small>
+        <small>O elige un archivo desde tu dispositivo. Todo el procesamiento geométrico ocurre localmente en tu navegador.</small>
         <span class="choose">Seleccionar modelo</span>
       </div>
       <input id="file" type="file" accept=".glb,model/gltf-binary" class="sr-only" />
-      <div id="fileInfo" class="file-info"><div style="min-width:0"><div id="fileName" class="file-name"></div><div id="fileSize" class="sub"></div></div><button class="btn ghost" style="width:auto;padding:8px 11px" id="clearFile" type="button">Cambiar</button></div>
+      <div id="fileInfo" class="file-info">
+        <div style="min-width:0">
+          <div id="fileName" class="file-name"></div>
+          <div id="fileSize" class="sub"></div>
+        </div>
+        <button class="btn ghost sm" style="width:auto" id="clearFile" type="button">Cambiar</button>
+      </div>
     </section>
-    <section class="panel" aria-labelledby="settings-title">
-      <div class="section-title"><h2 id="settings-title">Opciones de optimización</h2><span class="step">02</span></div>
-      <div class="control" style="border-top:0">
-        <label class="check"><input type="checkbox" id="tex" checked><span><strong>Convertir texturas a WebP</strong><small>Usa el codificador WebP de tu navegador. Conserva las texturas normales sin modificación para evitar artefactos.</small></span></label>
-        <div id="texControls" style="padding:14px 0 0 30px">
-          <div class="control-head"><label for="quality">Calidad WebP</label><output id="qualityValue">80%</output></div><input id="quality" type="range" min="30" max="100" step="5" value="80">
-          <label style="font-size:.8rem;font-weight:650" for="resolution">Resolución máxima de texturas</label>
-          <select id="resolution"><option value="0">Mantener resolución original</option><option value="4096">Máximo 4096 px</option><option value="2048" selected>Máximo 2048 px</option><option value="1024">Máximo 1024 px</option><option value="512">Máximo 512 px</option></select>
+
+    <!-- PASO 02: EDICIÓN ESPACIAL (ROTAR + RECORTAR 3 EJES + PIVOTE WEBAR) -->
+    <section class="panel" aria-labelledby="edit-title">
+      <div class="section-title"><h2 id="edit-title">Edición espacial (3 Ejes)</h2><span class="step">02</span></div>
+
+      <!-- Rotación X, Y, Z -->
+      <div class="control" style="border-top:0;padding-top:2px">
+        <div class="control-head">
+          <label for="rotX"><span class="axis-badge axis-x">X</span> Rotación X (Inclinación)</label>
+          <output id="rotXVal">0°</output>
+        </div>
+        <input id="rotX" type="range" min="-180" max="180" step="1" value="0">
+        <div class="quick-rot">
+          <button type="button" data-rot="rotX:-90">−90°</button>
+          <button type="button" data-rot="rotX:0">0°</button>
+          <button type="button" data-rot="rotX:90">+90°</button>
+        </div>
+
+        <div class="control-head">
+          <label for="rotY"><span class="axis-badge axis-y">Y</span> Rotación Y (Giro horizontal)</label>
+          <output id="rotYVal">0°</output>
+        </div>
+        <input id="rotY" type="range" min="-180" max="180" step="1" value="0">
+        <div class="quick-rot">
+          <button type="button" data-rot="rotY:-90">−90°</button>
+          <button type="button" data-rot="rotY:0">0°</button>
+          <button type="button" data-rot="rotY:90">+90°</button>
+        </div>
+
+        <div class="control-head">
+          <label for="rotZ"><span class="axis-badge axis-z">Z</span> Rotación Z (Alabeo)</label>
+          <output id="rotZVal">0°</output>
+        </div>
+        <input id="rotZ" type="range" min="-180" max="180" step="1" value="0">
+        <div class="quick-rot">
+          <button type="button" data-rot="rotZ:-90">−90°</button>
+          <button type="button" data-rot="rotZ:0">0°</button>
+          <button type="button" data-rot="rotZ:90">+90°</button>
         </div>
       </div>
-      <div class="control"><label class="check"><input type="checkbox" id="clean" checked><span><strong>Limpiar geometría (Weld + Dedup)</strong><small>Fusiona vértices idénticos y elimina datos repetidos; no intenta reconstruir una topología deteriorada.</small></span></label></div>
-      <div class="control"><label class="check"><input type="checkbox" id="simplify" checked><span><strong>Reducir polígonos</strong><small>Operación con pérdida. Comprueba visualmente que se conserve la forma de la pieza.</small></span></label>
-        <div id="simplifyControls" style="padding:13px 0 0 30px"><div class="control-head"><label for="ratio">Mantener triángulos</label><output id="ratioValue">70%</output></div><input id="ratio" type="range" min="20" max="100" step="5" value="70"><p class="hint">Si el error geométrico supera el umbral, puede conservar más triángulos de los solicitados.</p></div>
+
+      <!-- Recorte en 3 Ejes (Bounding Box Slicing) -->
+      <div class="control">
+        <div class="control-head" style="margin-bottom:8px">
+          <label>Recorte volumétrico (Bounding Box)</label>
+          <output id="cropSummary">100% volumen</output>
+        </div>
+
+        <!-- Eje X -->
+        <div class="crop-box-group">
+          <div class="control-head" style="margin-bottom:2px">
+            <label><span class="axis-badge axis-x">X</span> Límites Izquierda / Derecha</label>
+            <output id="spanXMetric">—</output>
+          </div>
+          <div class="crop-dual">
+            <div>
+              <label for="cropXMin"><span>Mín X</span><output id="cropXMinVal">0%</output></label>
+              <input id="cropXMin" type="range" min="0" max="99" step="1" value="0">
+            </div>
+            <div>
+              <label for="cropXMax"><span>Máx X</span><output id="cropXMaxVal">100%</output></label>
+              <input id="cropXMax" type="range" min="1" max="100" step="1" value="100">
+            </div>
+          </div>
+        </div>
+
+        <!-- Eje Y -->
+        <div class="crop-box-group">
+          <div class="control-head" style="margin-bottom:2px">
+            <label><span class="axis-badge axis-y">Y</span> Límites Base / Altura</label>
+            <output id="spanYMetric">—</output>
+          </div>
+          <div class="crop-dual">
+            <div>
+              <label for="cropYMin"><span>Mín Y (Base)</span><output id="cropYMinVal">0%</output></label>
+              <input id="cropYMin" type="range" min="0" max="99" step="1" value="0">
+            </div>
+            <div>
+              <label for="cropYMax"><span>Máx Y (Cima)</span><output id="cropYMaxVal">100%</output></label>
+              <input id="cropYMax" type="range" min="1" max="100" step="1" value="100">
+            </div>
+          </div>
+        </div>
+
+        <!-- Eje Z -->
+        <div class="crop-box-group">
+          <div class="control-head" style="margin-bottom:2px">
+            <label><span class="axis-badge axis-z">Z</span> Límites Fondo / Frente</label>
+            <output id="spanZMetric">—</output>
+          </div>
+          <div class="crop-dual">
+            <div>
+              <label for="cropZMin"><span>Mín Z</span><output id="cropZMinVal">0%</output></label>
+              <input id="cropZMin" type="range" min="0" max="99" step="1" value="0">
+            </div>
+            <div>
+              <label for="cropZMax"><span>Máx Z</span><output id="cropZMaxVal">100%</output></label>
+              <input id="cropZMax" type="range" min="1" max="100" step="1" value="100">
+            </div>
+          </div>
+        </div>
+
+        <label style="font-size:.77rem;font-weight:650;display:block;margin-top:8px" for="cropMode">Criterio de filtrado de triángulos en bordes</label>
+        <select id="cropMode">
+          <option value="centroid" selected>Por centroide del triángulo (Bordes de corte más uniformes)</option>
+          <option value="strict">Estricto (Los 3 vértices dentro de la caja)</option>
+          <option value="any">Conservador (Al menos 1 vértice dentro de la caja)</option>
+        </select>
       </div>
-      <div class="control"><label class="check"><input type="checkbox" id="meshopt" checked><span><strong>Compresión Meshopt</strong><small>Genera EXT_meshopt_compression. El visualizador de destino debe tener un decodificador compatible.</small></span></label></div>
+
+      <!-- Alineación de Pivote para WebAR -->
+      <div class="control">
+        <label class="check">
+          <input type="checkbox" id="centerXZ" checked>
+          <span>
+            <strong>Centrar pivote horizontal (X = 0, Z = 0)</strong>
+            <small>Alinea el centro geométrico de la pieza recortada con el origen del visor.</small>
+          </span>
+        </label>
+        <label class="check" style="margin-top:8px">
+          <input type="checkbox" id="groundY" checked>
+          <span>
+            <strong>Apoyar base exactamente en Y = 0 (WebAR)</strong>
+            <small>Calcula el punto mínimo vertical tras el recorte y asienta el modelo sobre el plano del suelo.</small>
+          </span>
+        </label>
+        <label class="check" style="margin-top:8px">
+          <input type="checkbox" id="autoPreview" checked>
+          <span>
+            <strong>Auto-actualizar malla 3D al soltar deslizador</strong>
+            <small>Genera la vista previa geométrica recortada automáticamente.</small>
+          </span>
+        </label>
+      </div>
+
+      <div class="grid2" style="margin-top:6px">
+        <button id="previewEditBtn" class="btn secondary sm" type="button" disabled>⚡ Aplicar vista previa 3D</button>
+        <button id="resetEditBtn" class="btn ghost sm" type="button" disabled>↺ Restablecer edición</button>
+      </div>
     </section>
+
+    <!-- PASO 03: OPCIONES DE OPTIMIZACIÓN -->
+    <section class="panel" aria-labelledby="settings-title">
+      <div class="section-title"><h2 id="settings-title">Opciones de optimización</h2><span class="step">03</span></div>
+      <div class="control" style="border-top:0">
+        <label class="check"><input type="checkbox" id="tex" checked><span><strong>Convertir texturas a WebP</strong><small>Usa el codificador WebP del navegador. Conserva los mapas de normales intactos para evitar artefactos de sombreado.</small></span></label>
+        <div id="texControls" style="padding:12px 0 0 26px">
+          <div class="control-head"><label for="quality">Calidad WebP</label><output id="qualityValue">80%</output></div>
+          <input id="quality" type="range" min="30" max="100" step="5" value="80">
+          <label style="font-size:.78rem;font-weight:650" for="resolution">Resolución máxima de texturas</label>
+          <select id="resolution">
+            <option value="0">Mantener resolución original</option>
+            <option value="4096">Máximo 4096 px</option>
+            <option value="2048" selected>Máximo 2048 px</option>
+            <option value="1024">Máximo 1024 px</option>
+            <option value="512">Máximo 512 px</option>
+          </select>
+        </div>
+      </div>
+      <div class="control">
+        <label class="check"><input type="checkbox" id="clean" checked><span><strong>Limpiar geometría (Weld + Dedup + Prune)</strong><small>Fusiona vértices idénticos, elimina buffers duplicados y purga nodos vacíos tras el recorte.</small></span></label>
+      </div>
+      <div class="control">
+        <label class="check"><input type="checkbox" id="simplify" checked><span><strong>Reducir polígonos (Simplify)</strong><small>Se aplica después del recorte para concentrar el presupuesto de triángulos en la pieza útil.</small></span></label>
+        <div id="simplifyControls" style="padding:12px 0 0 26px">
+          <div class="control-head"><label for="ratio">Mantener triángulos</label><output id="ratioValue">70%</output></div>
+          <input id="ratio" type="range" min="15" max="100" step="5" value="70">
+          <p class="hint">Si el error geométrico supera el umbral, conservará más triángulos para proteger la silueta.</p>
+        </div>
+      </div>
+      <div class="control">
+        <label class="check"><input type="checkbox" id="meshopt" checked><span><strong>Compresión Meshopt</strong><small>Genera EXT_meshopt_compression para carga ultrarrápida en WebGL / WebAR.</small></span></label>
+      </div>
+    </section>
+
+    <!-- PASO 04: EJECUCIÓN Y DESCARGA -->
     <section class="panel actionbox" aria-labelledby="action-title">
-      <div class="section-title" style="margin-bottom:0"><h2 id="action-title">Generar archivo optimizado</h2><span class="step">03</span></div>
-      <button id="run" class="btn primary" type="button" disabled>◈ Optimizar modelo</button>
-      <div id="progress" class="progress-box" hidden><div class="progress-label" id="progressLabel">Preparando...</div><div class="progress-track"><div class="progressbar" id="progressBar"></div></div></div>
+      <div class="section-title" style="margin-bottom:0"><h2 id="action-title">Generar GLB final</h2><span class="step">04</span></div>
+      <button id="run" class="btn primary" type="button" disabled>◈ Aplicar edición y optimizar GLB</button>
+      <div id="progress" class="progress-box" hidden>
+        <div class="progress-label" id="progressLabel">Preparando...</div>
+        <div class="progress-track"><div class="progressbar" id="progressBar"></div></div>
+      </div>
       <p id="status" class="status" role="status" aria-live="polite">Selecciona un GLB para comenzar.</p>
-      <button id="download" class="btn ghost" type="button" hidden>↓ Descargar GLB optimizado</button>
-      <details><summary style="color:var(--muted);font-size:.8rem;cursor:pointer">Registro técnico</summary><div id="log" class="log" aria-live="polite">Sin actividad.</div></details>
+      <button id="download" class="btn secondary" type="button" hidden>↓ Descargar GLB optimizado</button>
+      <button id="downloadPreview" class="btn ghost sm" type="button" hidden>↓ Descargar solo edición espacial (sin comprimir)</button>
+      <details><summary style="color:var(--muted);font-size:.79rem;cursor:pointer">Registro técnico</summary><div id="log" class="log" aria-live="polite">Sin actividad.</div></details>
     </section>
   </div>
+
+  <!-- COLUMNA DERECHA: VISOR 3D CON CAJA DE RECORTE Y MÉTRICAS -->
   <div class="rightcol">
-    <section class="panel" aria-labelledby="preview-title"><div class="section-title"><h2 id="preview-title">Vista previa 3D</h2><span class="pill">Interactiva</span></div>
-      <div class="switches"><button id="showOriginal" class="active" type="button" disabled>Original</button><button id="showOptimized" type="button" disabled>Optimizado</button></div>
-      <model-viewer id="viewer" class="viewer" alt="Vista previa del modelo 3D" camera-controls auto-rotate shadow-intensity="1" exposure="1" touch-action="pan-y"></model-viewer>
-      <p id="viewerHint" class="preview-empty">Carga un GLB para previsualizarlo y girarlo con el ratón o el dedo.</p>
+    <section class="panel" aria-labelledby="preview-title">
+      <div class="section-title">
+        <h2 id="preview-title">Vista previa 3D e Inspector de Recorte</h2>
+        <span class="pill" id="viewerModeBadge">Interactiva</span>
+      </div>
+      <div class="viewer-toolbar">
+        <div class="switches" role="tablist" aria-label="Modo de visualización 3D">
+          <button id="showOriginal" class="active" type="button" disabled>1. Original</button>
+          <button id="showEdited" type="button" disabled>2. Editado (Previa)</button>
+          <button id="showOptimized" type="button" disabled>3. Optimizado final</button>
+        </div>
+        <label class="hud-toggle" title="Muestra u oculta la caja 3D de recorte, ejes X/Y/Z y plano de suelo Y=0">
+          <input type="checkbox" id="showGizmo" checked>
+          <span>Caja visual de recorte 3D</span>
+        </label>
+      </div>
+
+      <div class="viewer-stage" id="viewerStage">
+        <model-viewer id="viewer" class="viewer" alt="Vista previa del modelo 3D" camera-controls shadow-intensity="1" exposure="1" touch-action="pan-y"></model-viewer>
+        <canvas id="cropCanvas" class="crop-overlay" aria-hidden="true"></canvas>
+        <div class="viewer-badge-bar">
+          <span class="hud-chip" id="hudDims">Dimensiones: —</span>
+          <span class="hud-chip" id="hudTris">Triángulos en vista: —</span>
+        </div>
+      </div>
+      <p id="viewerHint" class="preview-empty">Carga un GLB para visualizar la caja holográfica de recorte en los ejes X (rojo), Y (verde) y Z (azul).</p>
     </section>
-    <section id="results" class="panel results" hidden aria-labelledby="result-title"><div class="section-title"><h2 id="result-title">Comparación de resultados</h2><span class="step">04</span></div><div class="stats"><div class="metric"><span>Tamaño original</span><strong id="originalBytes">—</strong></div><div class="metric"><span>Tamaño optimizado</span><strong id="optimizedBytes">—</strong></div><div class="metric"><span>Triángulos antes</span><strong id="originalTris">—</strong></div><div class="metric"><span>Triángulos después</span><strong id="optimizedTris">—</strong></div><div class="metric"><span>Texturas procesadas</span><strong id="convertedTextures">—</strong></div><div class="metric"><span>Tiempo total</span><strong id="runtime">—</strong></div></div><div class="savings" id="savingsBox"><strong id="percent">—</strong><span id="savingsNote">reducción de tamaño</span></div></section>
-    <section class="panel"><div class="section-title"><h2>Consejos para tus modelos</h2></div><p class="hint" style="margin:0 0 11px">Para esculturas patrimoniales, empieza con 70–85% de triángulos y WebP a 80–90%. Inspecciona inscripciones, rostros y bordes después de reducir geometría.</p><p class="hint">Es posible que Meshopt aumente algunos archivos por sí solo: compara siempre el tamaño final.</p><p class="hint"><strong>Compatibilidad:</strong> si activas WebP y Meshopt, el visor debe admitir las extensiones <code>EXT_texture_webp</code> y <code>EXT_meshopt_compression</code>.</p></section>
+
+    <section id="results" class="panel results" hidden aria-labelledby="result-title">
+      <div class="section-title"><h2 id="result-title">Comparación de resultados</h2><span class="step">05</span></div>
+      <div class="stats">
+        <div class="metric"><span>Tamaño original</span><strong id="originalBytes">—</strong></div>
+        <div class="metric"><span>Tamaño optimizado</span><strong id="optimizedBytes">—</strong></div>
+        <div class="metric"><span>Triángulos originales</span><strong id="originalTris">—</strong></div>
+        <div class="metric"><span>Tras recorte 3D</span><strong id="croppedTris">—</strong></div>
+        <div class="metric"><span>Triángulos finales</span><strong id="optimizedTris">—</strong></div>
+        <div class="metric"><span>Texturas WebP / Tiempo</span><strong id="runtime">—</strong></div>
+      </div>
+      <div class="savings" id="savingsBox">
+        <strong id="percent">—</strong>
+        <span id="savingsNote">reducción de tamaño</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section-title"><h2>Flujo recomendado para Esculturas y Fotogrametría WebAR</h2></div>
+      <p class="hint" style="margin:0 0 9px"><strong>1. Orientación y Recorte (Paso 02):</strong> Si el escaneo aparece inclinado o con restos de pedestal/ruido periférico, endereza primero con los deslizadores de <strong>Rotación X/Y/Z</strong> y ajusta los límites <strong>Mín/Máx</strong> observando la caja holográfica 3D.</p>
+      <p class="hint" style="margin:0 0 9px"><strong>2. Anclaje al suelo (Y = 0):</strong> Mantén activada la casilla <em>Apoyar base exactamente en Y = 0</em> para que, al desplegar el modelo en WebXR o visores AR móviles, la pieza se asiente sobre el piso real sin flotar ni hundirse.</p>
+      <p class="hint"><strong>3. Decimación inteligente (Paso 03):</strong> Al recortar primero las zonas innecesarias, el porcentaje de <em>Reducir polígonos</em> se dedica exclusivamente a conservar el detalle de la escultura útil.</p>
+    </section>
   </div>
 </main>
-<footer class="site-footer">Mesh decimate · Herramienta gratuita y sin fines de lucro.</footer>
+<footer class="site-footer">Mesh decimate · Herramienta gratuita de edición espacial y optimización GLB en navegador.</footer>
+
 <script type="module">
 import { WebIO, Document } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
-import { weld, dedup, simplify, meshopt, listTextureSlots } from '@gltf-transform/functions';
+import { weld, dedup, simplify, meshopt, prune, listTextureSlots } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
 
 const $ = (id) => document.getElementById(id);
-const dom={drop:$('drop'),file:$('file'),fileInfo:$('fileInfo'),fileName:$('fileName'),fileSize:$('fileSize'),clearFile:$('clearFile'),run:$('run'),download:$('download'),status:$('status'),log:$('log'),viewer:$('viewer'),viewerHint:$('viewerHint'),showOriginal:$('showOriginal'),showOptimized:$('showOptimized'),results:$('results'),progress:$('progress'),progressLabel:$('progressLabel'),progressBar:$('progressBar'),originalBytes:$('originalBytes'),optimizedBytes:$('optimizedBytes'),originalTris:$('originalTris'),optimizedTris:$('optimizedTris'),convertedTextures:$('convertedTextures'),runtime:$('runtime'),percent:$('percent'),savingsBox:$('savingsBox'),savingsNote:$('savingsNote')};
-let selectedFile=null,outputBlob=null,origUrl=null,optimUrl=null,busy=false,libraryReady=false,converted=0;
-const prettyBytes=(n)=>n<1024?`${n} B`:n<1048576?`${(n/1024).toFixed(1)} KB`:`${(n/1048576).toFixed(2)} MB`;
-const fmtNumber=(n)=>new Intl.NumberFormat('es-MX').format(n);
-function log(message){const t=new Date().toLocaleTimeString('es-MX',{hour12:false}); if(dom.log.textContent==='Sin actividad.')dom.log.textContent=''; dom.log.textContent+=`[${t}] ${message}\n`;dom.log.scrollTop=dom.log.scrollHeight;}
-function status(message,type=''){dom.status.textContent=message;dom.status.className='status '+type;}
-function progress(p,message){dom.progress.hidden=false;dom.progressBar.style.width=`${p}%`;dom.progressLabel.textContent=message;status(message);}
-const tick=()=>new Promise(resolve=>setTimeout(resolve,24));
-function freeUrls(){if(origUrl){URL.revokeObjectURL(origUrl);origUrl=null}if(optimUrl){URL.revokeObjectURL(optimUrl);optimUrl=null}}
-function resetOutput(){outputBlob=null;dom.results.hidden=true;dom.download.hidden=true;dom.showOptimized.disabled=true;dom.showOptimized.classList.remove('active');dom.showOriginal.classList.add('active');dom.progress.hidden=true;}
-function display(file){if(busy)return;resetOutput();freeUrls();selectedFile=file;
- if(!file){dom.fileInfo.classList.remove('show');dom.viewer.removeAttribute('src');dom.showOriginal.disabled=true;dom.viewerHint.textContent='Carga un GLB para previsualizarlo.';dom.run.disabled=true;status('Selecciona un GLB para comenzar.');return;}
- if(!file.name.toLowerCase().endsWith('.glb')){selectedFile=null;status('Selecciona un archivo con extensión .glb.','error');dom.run.disabled=true;return;}
- if(file.size<20){selectedFile=null;status('El archivo está vacío o no es un GLB válido.','error');dom.run.disabled=true;return;}
- dom.fileName.textContent=file.name;dom.fileSize.textContent=prettyBytes(file.size);dom.fileInfo.classList.add('show');origUrl=URL.createObjectURL(file);dom.viewer.setAttribute('src',origUrl);dom.showOriginal.disabled=false;dom.viewerHint.textContent='Vista original: arrastra para girar y usa la rueda para acercar.';dom.run.disabled=!libraryReady;status(libraryReady?'Modelo listo para optimizar.':'Cargando motor de optimización...');log('Modelo seleccionado: '+file.name+' ('+prettyBytes(file.size)+')');
- if(file.size>150*1048576)status('Modelo muy grande: el procesamiento podría agotar la memoria del navegador.','error');
+const dom = {
+  drop: $('drop'), file: $('file'), fileInfo: $('fileInfo'), fileName: $('fileName'), fileSize: $('fileSize'),
+  clearFile: $('clearFile'), run: $('run'), download: $('download'), downloadPreview: $('downloadPreview'),
+  status: $('status'), log: $('log'), viewer: $('viewer'), viewerStage: $('viewerStage'), cropCanvas: $('cropCanvas'),
+  viewerHint: $('viewerHint'), viewerModeBadge: $('viewerModeBadge'),
+  showOriginal: $('showOriginal'), showEdited: $('showEdited'), showOptimized: $('showOptimized'),
+  showGizmo: $('showGizmo'), hudDims: $('hudDims'), hudTris: $('hudTris'),
+  previewEditBtn: $('previewEditBtn'), resetEditBtn: $('resetEditBtn'), autoPreview: $('autoPreview'),
+  rotX: $('rotX'), rotY: $('rotY'), rotZ: $('rotZ'),
+  rotXVal: $('rotXVal'), rotYVal: $('rotYVal'), rotZVal: $('rotZVal'),
+  cropXMin: $('cropXMin'), cropXMax: $('cropXMax'), cropYMin: $('cropYMin'), cropYMax: $('cropYMax'), cropZMin: $('cropZMin'), cropZMax: $('cropZMax'),
+  cropXMinVal: $('cropXMinVal'), cropXMaxVal: $('cropXMaxVal'), cropYMinVal: $('cropYMinVal'), cropYMaxVal: $('cropYMaxVal'), cropZMinVal: $('cropZMinVal'), cropZMaxVal: $('cropZMaxVal'),
+  spanXMetric: $('spanXMetric'), spanYMetric: $('spanYMetric'), spanZMetric: $('spanZMetric'),
+  cropSummary: $('cropSummary'), cropMode: $('cropMode'), centerXZ: $('centerXZ'), groundY: $('groundY'),
+  results: $('results'), progress: $('progress'), progressLabel: $('progressLabel'), progressBar: $('progressBar'),
+  originalBytes: $('originalBytes'), optimizedBytes: $('optimizedBytes'),
+  originalTris: $('originalTris'), croppedTris: $('croppedTris'), optimizedTris: $('optimizedTris'),
+  runtime: $('runtime'), percent: $('percent'), savingsBox: $('savingsBox'), savingsNote: $('savingsNote')
+};
+
+let selectedFile = null;
+let rawFileBytes = null;
+let outputBlob = null;
+let editPreviewBlob = null;
+let origUrl = null, editUrl = null, optimUrl = null;
+let currentViewMode = 'original'; // 'original' | 'edited' | 'optimized'
+let busy = false, libraryReady = false;
+let baseBounds = null; // { minX, maxX, minY, maxY, minZ, maxZ } en espacio global original
+let rotatedBounds = null; // AABB tras aplicar rotación actual
+let origTriangleCount = 0;
+let editedTriangleCount = 0;
+let optimizedTriangleCount = 0;
+let activeSliderAxis = null; // 'x' | 'y' | 'z' | null para resaltar plano activo en el canvas 3D
+let previewDebounceTimer = null;
+
+const prettyBytes = (n) => n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(2)} MB`;
+const fmtNumber = (n) => new Intl.NumberFormat('es-MX').format(n);
+const fmtMeters = (m) => Math.abs(m) < 0.01 ? `${(m * 1000).toFixed(1)} mm` : Math.abs(m) < 1 ? `${(m * 100).toFixed(1)} cm` : `${m.toFixed(2)} m`;
+const tick = () => new Promise(resolve => setTimeout(resolve, 20));
+
+function log(message) {
+  const t = new Date().toLocaleTimeString('es-MX', { hour12: false });
+  if (dom.log.textContent === 'Sin actividad.') dom.log.textContent = '';
+  dom.log.textContent += `[${t}] ${message}\n`;
+  dom.log.scrollTop = dom.log.scrollHeight;
 }
-dom.drop.addEventListener('click',()=>dom.file.click());dom.drop.addEventListener('keydown',(e)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();dom.file.click()}});
-dom.file.addEventListener('change',()=>{if(dom.file.files.length)display(dom.file.files[0])});dom.clearFile.addEventListener('click',()=>dom.file.click());
-for(const ev of ['dragenter','dragover'])dom.drop.addEventListener(ev,(e)=>{e.preventDefault();dom.drop.classList.add('drag')});
-for(const ev of ['dragleave','drop'])dom.drop.addEventListener(ev,(e)=>{e.preventDefault();dom.drop.classList.remove('drag')});
-dom.drop.addEventListener('drop',e=>{if(e.dataTransfer.files.length)display(e.dataTransfer.files[0])});
-for(const [toggle,target] of [['tex','texControls'],['simplify','simplifyControls']])$(toggle).addEventListener('change',()=>{$(target).hidden=!$(toggle).checked});
-for(const [range,out] of [['quality','qualityValue'],['ratio','ratioValue']])$(range).addEventListener('input',()=>{$(out).textContent=$(range).value+'%'});
-function showWhich(optimized){if(optimized&&!optimUrl)return;dom.viewer.setAttribute('src',optimized?optimUrl:origUrl);dom.showOriginal.classList.toggle('active',!optimized);dom.showOptimized.classList.toggle('active',optimized);dom.viewerHint.textContent=optimized?'Vista optimizada: compara los detalles antes de usar el modelo.':'Vista original: arrastra para girar y usa la rueda para acercar.';}
-dom.showOriginal.addEventListener('click',()=>showWhich(false));dom.showOptimized.addEventListener('click',()=>showWhich(true));
-function countTriangles(doc){let total=0;for(const m of doc.getRoot().listMeshes()){for(const p of m.listPrimitives()){const count=p.getIndices()?.getCount()??p.getAttribute('POSITION')?.getCount()??0;const mode=p.getMode();if(mode===4)total+=Math.floor(count/3);if(mode===5||mode===6)total+=Math.max(0,count-2)}}return total}
-async function imageToWebP(image,mime,quality,maxSize){const bmp=await createImageBitmap(new Blob([image],{type:mime}));try{const scale=maxSize?Math.min(1,maxSize/Math.max(bmp.width,bmp.height)):1;const w=Math.max(1,Math.round(bmp.width*scale)),h=Math.max(1,Math.round(bmp.height*scale));const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)throw new Error('No se pudo abrir el contexto 2D del navegador.');ctx.drawImage(bmp,0,0,w,h);const b=await new Promise(resolve=>canvas.toBlob(resolve,'image/webp',quality));canvas.width=1;canvas.height=1;if(!b||b.type!=='image/webp')throw new Error('Este navegador no permite exportar texturas WebP.');return new Uint8Array(await b.arrayBuffer())}finally{bmp.close()}}
-async function webpTextures(doc,quality,maxSize){let count=0,skip=0;for(const texture of doc.getRoot().listTextures()){
-  const image=texture.getImage(),mime=texture.getMimeType();if(!image||!['image/png','image/jpeg','image/webp'].includes(mime)){skip++;continue;}
-  if(listTextureSlots(texture).some(x=>/normaltexture/i.test(x))){skip++;continue;}
-  try{
-   const bmp=await createImageBitmap(new Blob([image],{type:mime}));const origWidth=bmp.width,origHeight=bmp.height;bmp.close();
-   if(mime==='image/webp'&&(!maxSize||Math.max(origWidth,origHeight)<=maxSize)){skip++;continue;}
-   const newImage=await imageToWebP(new Uint8Array(image),mime,quality,maxSize);
-   if(newImage.byteLength<image.byteLength){texture.setImage(newImage).setMimeType('image/webp');const uri=texture.getURI();if(uri)texture.setURI(uri.replace(/\.[^.]+$/,'')+'.webp');count++;log(`Textura: ${prettyBytes(image.byteLength)} → ${prettyBytes(newImage.byteLength)}`)}else{skip++;log('Textura conservada: WebP no redujo su tamaño.');}
-  }catch(e){skip++;log('Textura omitida: '+(e?.message||e));}
- }
- if(doc.getRoot().listTextures().some(t=>t.getMimeType()==='image/webp'))doc.createExtension(EXTTextureWebP).setRequired(true);
- log(`Texturas a WebP: ${count} convertidas, ${skip} conservadas.`);return count;
+
+function status(message, type = '') {
+  dom.status.textContent = message;
+  dom.status.className = 'status ' + type;
 }
-async function optimize(){if(!selectedFile||busy||!libraryReady)return;busy=true;dom.run.disabled=true;dom.download.hidden=true;dom.results.hidden=true;const t0=performance.now();let doc=null;let etapa="Preparando";try{
-  etapa='Preparando bibliotecas';progress(4,'Preparando motor de compresión...');await tick();await Promise.all([MeshoptDecoder.ready,MeshoptEncoder.ready,MeshoptSimplifier.ready]);
-  const io=new WebIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder,'meshopt.encoder':MeshoptEncoder});
-  etapa='Leyendo archivo GLB';progress(12,'Leyendo el modelo original...');await tick();
-  const bytes=new Uint8Array(await selectedFile.arrayBuffer());
-  if(bytes.byteLength<20||new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getUint32(0,true)!==0x46546c67)throw new Error('El archivo no tiene una cabecera GLB válida.');
-  doc=await io.readBinary(bytes);
-  if(!doc||typeof doc.getRoot!=='function')throw new Error('No se pudo construir el documento GLB.');
-  const primitive=doc.getRoot().listMeshes().flatMap(m=>m.listPrimitives())[0];
-  if(primitive && Document.fromGraph(primitive.getGraph())!==doc)throw new Error('Conflicto de módulos: glTF Transform no comparte el documento correcto. Actualiza la página sin caché (Ctrl+F5).');
-  const tBefore=countTriangles(doc);
-  log(`GLB leído correctamente. ${fmtNumber(tBefore)} triángulos, ${doc.getRoot().listTextures().length} texturas.`);
-  converted=0;
-  if($('tex').checked){etapa='Texturas WebP';progress(24,'Convirtiendo y reduciendo texturas...');await tick();converted=await webpTextures(doc,Number($('quality').value)/100,Number($('resolution').value));}
-  if($('clean').checked){etapa='Weld y Dedup';progress(45,'Uniendo vértices y eliminando duplicados...');await tick();await doc.transform(weld({}),dedup());log('Weld + Dedup terminados.');}
-  if($('simplify').checked&&Number($('ratio').value)<100){etapa='Simplify';progress(62,'Reduciendo polígonos...');await tick();await doc.transform(simplify({simplifier:MeshoptSimplifier,ratio:Number($('ratio').value)/100,error:0.01}));log('Reducción de polígonos terminada.');}
-  const tAfter=countTriangles(doc);
-  if($('meshopt').checked){etapa='Compresión Meshopt';progress(76,'Aplicando compresión Meshopt...');await tick();await doc.transform(meshopt({encoder:MeshoptEncoder,level:'high'}));log('Meshopt aplicado.');}
-  etapa='Exportación GLB';progress(87,'Escribiendo GLB optimizado...');await tick();const out=await io.writeBinary(doc);
-  if(!out||out.byteLength===0)throw new Error('La exportación no produjo un archivo GLB.');
-  outputBlob=new Blob([out],{type:'model/gltf-binary'});
-  if(optimUrl)URL.revokeObjectURL(optimUrl);optimUrl=URL.createObjectURL(outputBlob);
-  dom.originalBytes.textContent=prettyBytes(selectedFile.size);dom.optimizedBytes.textContent=prettyBytes(out.byteLength);
-  dom.originalTris.textContent=fmtNumber(tBefore);dom.optimizedTris.textContent=fmtNumber(tAfter);
-  dom.convertedTextures.textContent=fmtNumber(converted);dom.runtime.textContent=((performance.now()-t0)/1000).toFixed(1)+' s';
-  const diff=100*(1-out.byteLength/selectedFile.size);dom.percent.textContent=(diff>0?'−':diff<0?'+':'')+Math.abs(diff).toFixed(1)+'%';dom.savingsBox.classList.toggle('worse',diff<0);dom.savingsNote.textContent=diff>=0?'reducción de peso':'el archivo final es más pesado que el original';
-  dom.results.hidden=false;dom.download.hidden=false;dom.showOptimized.disabled=false;dom.showOriginal.disabled=false;showWhich(true);progress(100,'¡Archivo optimizado! Compara el resultado y descárgalo.');status('Optimización terminada. Revisa que el modelo conserve sus detalles.','good');log(`Archivo final: ${prettyBytes(out.byteLength)} (${diff.toFixed(1)}% ahorro).`);
- }catch(e){const msg=e?.message||String(e);status('No se pudo optimizar ('+etapa+'): '+msg,'error');log('ERROR en '+etapa+': '+msg);if(e?.stack)log('Detalle técnico: '+e.stack.split('\n').slice(0,5).join(' | '));
- if(/getRoot/.test(msg))log('POSIBLE CAUSA: el navegador conserva una versión anterior de los módulos de glTF Transform. Publica la v2.1 y pulsa Ctrl+F5.');
- if(/draco|basis|ktx2|dependency/i.test(msg))log('Recomendación: exporta previamente a un GLB estándar con texturas PNG/JPEG en Blender.');dom.progress.hidden=true;
- }finally{busy=false;dom.run.disabled=!selectedFile||!libraryReady;}}
-dom.run.addEventListener('click',optimize);
-dom.download.addEventListener('click',()=>{if(!outputBlob)return;const a=document.createElement('a');const name=selectedFile.name.replace(/\.glb$/i,'');const url=URL.createObjectURL(outputBlob);a.href=url;a.download=name+'_webAR_optimizado.glb';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);});
-window.addEventListener('beforeunload',freeUrls);
-(async()=>{try{await Promise.all([MeshoptEncoder.ready,MeshoptDecoder.ready,MeshoptSimplifier.ready]);libraryReady=true;dom.run.disabled=!selectedFile;status(selectedFile?'Modelo listo para optimizar.':'Motor listo. Selecciona un archivo GLB.','good');log('Bibliotecas de optimización inicializadas.')}catch(e){status('No se cargó el motor. Comprueba tu conexión a Internet y actualiza la página.','error');log('Error de dependencias: '+e)}})();
+
+function progress(p, message) {
+  dom.progress.hidden = false;
+  dom.progressBar.style.width = `${p}%`;
+  dom.progressLabel.textContent = message;
+  status(message);
+}
+
+function freeUrls() {
+  if (origUrl) { URL.revokeObjectURL(origUrl); origUrl = null; }
+  if (editUrl) { URL.revokeObjectURL(editUrl); editUrl = null; }
+  if (optimUrl) { URL.revokeObjectURL(optimUrl); optimUrl = null; }
+}
+
+function resetOutput() {
+  outputBlob = null;
+  editPreviewBlob = null;
+  if (editUrl) { URL.revokeObjectURL(editUrl); editUrl = null; }
+  if (optimUrl) { URL.revokeObjectURL(optimUrl); optimUrl = null; }
+  dom.results.hidden = true;
+  dom.download.hidden = true;
+  dom.downloadPreview.hidden = true;
+  dom.showEdited.disabled = true;
+  dom.showOptimized.disabled = true;
+  dom.showEdited.classList.remove('active');
+  dom.showOptimized.classList.remove('active');
+  dom.showOriginal.classList.add('active');
+  currentViewMode = 'original';
+  dom.progress.hidden = true;
+}
+
+/* ==========================================================================
+   MATEMÁTICA 3D: MATRICES DE MUNDO, ROTACIÓN EULER Y NORMALES
+   ========================================================================== */
+
+// Construye matriz de rotación 3x3 (fila-mayor) a partir de ángulos X, Y, Z en grados (orden intrínseco Z * Y * X)
+function buildRotationMatrix3x3(degX, degY, degZ) {
+  const rx = (degX * Math.PI) / 180;
+  const ry = (degY * Math.PI) / 180;
+  const rz = (degZ * Math.PI) / 180;
+  const cx = Math.cos(rx), sx = Math.sin(rx);
+  const cy = Math.cos(ry), sy = Math.sin(ry);
+  const cz = Math.cos(rz), sz = Math.sin(rz);
+
+  return [
+    cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx,
+    sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx,
+    -sy,     cy * sx,                cy * cx
+  ];
+}
+
+// Calcula la inversa-transpuesta de la submatriz 3x3 de una matriz 4x4 (columna-mayor) para transformar normales correctamente
+function normalMatrixFromMat4(m) {
+  const a00 = m[0], a01 = m[1], a02 = m[2];
+  const a10 = m[4], a11 = m[5], a12 = m[6];
+  const a20 = m[8], a21 = m[9], a22 = m[10];
+
+  const b01 = a22 * a11 - a12 * a21;
+  const b11 = -a22 * a10 + a12 * a20;
+  const b21 = a21 * a10 - a11 * a20;
+
+  const det = a00 * b01 + a01 * b11 + a02 * b21;
+  if (Math.abs(det) < 1e-10) return [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  const invDet = 1.0 / det;
+
+  return [
+    b01 * invDet,
+    (-a22 * a01 + a02 * a21) * invDet,
+    (a12 * a01 - a02 * a11) * invDet,
+    b11 * invDet,
+    (a22 * a00 - a02 * a20) * invDet,
+    (-a12 * a00 + a02 * a10) * invDet,
+    b21 * invDet,
+    (-a21 * a00 + a01 * a20) * invDet,
+    (a11 * a00 - a01 * a10) * invDet
+  ];
+}
+
+function countTriangles(doc) {
+  let total = 0;
+  for (const m of doc.getRoot().listMeshes()) {
+    for (const p of m.listPrimitives()) {
+      const count = p.getIndices()?.getCount() ?? p.getAttribute('POSITION')?.getCount() ?? 0;
+      const mode = p.getMode();
+      if (mode === 4) total += Math.floor(count / 3);
+      else if (mode === 5 || mode === 6) total += Math.max(0, count - 2);
+    }
+  }
+  return total;
+}
+
+function getEditParams() {
+  return {
+    rotX: Number(dom.rotX.value),
+    rotY: Number(dom.rotY.value),
+    rotZ: Number(dom.rotZ.value),
+    cropXMin: Number(dom.cropXMin.value),
+    cropXMax: Number(dom.cropXMax.value),
+    cropYMin: Number(dom.cropYMin.value),
+    cropYMax: Number(dom.cropYMax.value),
+    cropZMin: Number(dom.cropZMin.value),
+    cropZMax: Number(dom.cropZMax.value),
+    cropMode: dom.cropMode.value,
+    centerXZ: dom.centerXZ.checked,
+    groundY: dom.groundY.checked
+  };
+}
+
+function isSpatialEditActive(p = getEditParams()) {
+  return (
+    p.rotX !== 0 || p.rotY !== 0 || p.rotZ !== 0 ||
+    p.cropXMin > 0 || p.cropXMax < 100 ||
+    p.cropYMin > 0 || p.cropYMax < 100 ||
+    p.cropZMin > 0 || p.cropZMax < 100 ||
+    p.centerXZ || p.groundY
+  );
+}
+
+/* ==========================================================================
+   MOTOR DE TRANSFORMACIÓN ESPACIAL Y RECORTE EN 3 EJES (@gltf-transform)
+   ========================================================================== */
+
+function applySpatialEditsToDocument(doc, params) {
+  const root = doc.getRoot();
+  const nodes = root.listNodes();
+
+  // 1. Capturar las matrices globales (World Matrix) de todos los nodos antes de normalizarlos
+  const nodeWorldMats = new Map();
+  for (const node of nodes) {
+    const wm = typeof node.getWorldMatrix === 'function'
+      ? node.getWorldMatrix()
+      : [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    nodeWorldMats.set(node, wm);
+  }
+
+  // Si una misma malla está instanciada en varios nodos con transformaciones distintas, independizarla
+  const seenMeshes = new Set();
+  const meshWorldMat = new Map();
+  for (const node of nodes) {
+    let mesh = node.getMesh();
+    if (!mesh) continue;
+    if (seenMeshes.has(mesh)) {
+      const clonedMesh = mesh.clone();
+      for (const prim of clonedMesh.listPrimitives()) {
+        clonedMesh.removePrimitive(prim);
+        clonedMesh.addPrimitive(prim.clone());
+      }
+      node.setMesh(clonedMesh);
+      mesh = clonedMesh;
+    }
+    seenMeshes.add(mesh);
+    meshWorldMat.set(mesh, nodeWorldMats.get(node));
+  }
+
+  // Resetear TRS de todos los nodos a Identidad (las coordenadas vivirán en espacio global real)
+  for (const node of nodes) {
+    node.setTranslation([0, 0, 0]);
+    node.setRotation([0, 0, 0, 1]);
+    node.setScale([1, 1, 1]);
+  }
+
+  // 2. Hornear la matriz global en cada primitiva y calcular el Bounding Box global inicial
+  let minX = Infinity, maxX = -Infinity;
+  let minY = Infinity, maxY = -Infinity;
+  let minZ = Infinity, maxZ = -Infinity;
+
+  const primRecords = [];
+  const tmpVec = [0, 0, 0];
+  const tmpVec4 = [0, 0, 0, 1];
+
+  for (const mesh of root.listMeshes()) {
+    const wm = meshWorldMat.get(mesh) || [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    const nm = normalMatrixFromMat4(wm);
+
+    for (const prim of mesh.listPrimitives()) {
+      const posAcc = prim.getAttribute('POSITION');
+      if (!posAcc) continue;
+      const vCount = posAcc.getCount();
+      const worldPos = new Float32Array(vCount * 3);
+
+      for (let i = 0; i < vCount; i++) {
+        posAcc.getElement(i, tmpVec);
+        const x = tmpVec[0], y = tmpVec[1], z = tmpVec[2];
+        const wx = wm[0] * x + wm[4] * y + wm[8] * z + wm[12];
+        const wy = wm[1] * x + wm[5] * y + wm[9] * z + wm[13];
+        const wz = wm[2] * x + wm[6] * y + wm[10] * z + wm[14];
+        const idx = i * 3;
+        worldPos[idx] = wx;
+        worldPos[idx + 1] = wy;
+        worldPos[idx + 2] = wz;
+        if (wx < minX) minX = wx; if (wx > maxX) maxX = wx;
+        if (wy < minY) minY = wy; if (wy > maxY) maxY = wy;
+        if (wz < minZ) minZ = wz; if (wz > maxZ) maxZ = wz;
+      }
+
+      const normAcc = prim.getAttribute('NORMAL');
+      let worldNorm = null;
+      if (normAcc && normAcc.getCount() === vCount) {
+        worldNorm = new Float32Array(vCount * 3);
+        for (let i = 0; i < vCount; i++) {
+          normAcc.getElement(i, tmpVec);
+          const nx = tmpVec[0], ny = tmpVec[1], nz = tmpVec[2];
+          let wnx = nm[0] * nx + nm[3] * ny + nm[6] * nz;
+          let wny = nm[1] * nx + nm[4] * ny + nm[7] * nz;
+          let wnz = nm[2] * nx + nm[5] * ny + nm[8] * nz;
+          const len = Math.hypot(wnx, wny, wnz) || 1;
+          const idx = i * 3;
+          worldNorm[idx] = wnx / len;
+          worldNorm[idx + 1] = wny / len;
+          worldNorm[idx + 2] = wnz / len;
+        }
+      }
+
+      const tanAcc = prim.getAttribute('TANGENT');
+      let worldTan = null;
+      if (tanAcc && tanAcc.getCount() === vCount) {
+        worldTan = new Float32Array(vCount * 4);
+        for (let i = 0; i < vCount; i++) {
+          tanAcc.getElement(i, tmpVec4);
+          const tx = tmpVec4[0], ty = tmpVec4[1], tz = tmpVec4[2], tw = tmpVec4[3];
+          let wtx = wm[0] * tx + wm[4] * ty + wm[8] * tz;
+          let wty = wm[1] * tx + wm[5] * ty + wm[9] * tz;
+          let wtz = wm[2] * tx + wm[6] * ty + wm[10] * tz;
+          const len = Math.hypot(wtx, wty, wtz) || 1;
+          const idx = i * 4;
+          worldTan[idx] = wtx / len;
+          worldTan[idx + 1] = wty / len;
+          worldTan[idx + 2] = wtz / len;
+          worldTan[idx + 3] = tw;
+        }
+      }
+
+      primRecords.push({ mesh, prim, vCount, worldPos, worldNorm, worldTan });
+    }
+  }
+
+  if (primRecords.length === 0 || !Number.isFinite(minX)) {
+    throw new Error('El modelo GLB no contiene vértices válidos para procesar.');
+  }
+
+  // 3. Aplicar Rotación de Usuario (X, Y, Z) alrededor del centroide del Bounding Box inicial
+  const pivotX = (minX + maxX) * 0.5;
+  const pivotY = (minY + maxY) * 0.5;
+  const pivotZ = (minZ + maxZ) * 0.5;
+
+  const hasRotation = params.rotX !== 0 || params.rotY !== 0 || params.rotZ !== 0;
+  const R = buildRotationMatrix3x3(params.rotX, params.rotY, params.rotZ);
+
+  let rMinX = Infinity, rMaxX = -Infinity;
+  let rMinY = Infinity, rMaxY = -Infinity;
+  let rMinZ = Infinity, rMaxZ = -Infinity;
+
+  for (const rec of primRecords) {
+    const { vCount, worldPos, worldNorm, worldTan } = rec;
+    for (let i = 0; i < vCount; i++) {
+      const idx = i * 3;
+      let px = worldPos[idx];
+      let py = worldPos[idx + 1];
+      let pz = worldPos[idx + 2];
+
+      if (hasRotation) {
+        const dx = px - pivotX;
+        const dy = py - pivotY;
+        const dz = pz - pivotZ;
+        px = pivotX + R[0] * dx + R[1] * dy + R[2] * dz;
+        py = pivotY + R[3] * dx + R[4] * dy + R[5] * dz;
+        pz = pivotZ + R[6] * dx + R[7] * dy + R[8] * dz;
+        worldPos[idx] = px;
+        worldPos[idx + 1] = py;
+        worldPos[idx + 2] = pz;
+
+        if (worldNorm) {
+          const nx = worldNorm[idx], ny = worldNorm[idx + 1], nz = worldNorm[idx + 2];
+          worldNorm[idx] = R[0] * nx + R[1] * ny + R[2] * nz;
+          worldNorm[idx + 1] = R[3] * nx + R[4] * ny + R[5] * nz;
+          worldNorm[idx + 2] = R[6] * nx + R[7] * ny + R[8] * nz;
+        }
+        if (worldTan) {
+          const tIdx = i * 4;
+          const tx = worldTan[tIdx], ty = worldTan[tIdx + 1], tz = worldTan[tIdx + 2];
+          worldTan[tIdx] = R[0] * tx + R[1] * ty + R[2] * tz;
+          worldTan[tIdx + 1] = R[3] * tx + R[4] * ty + R[5] * tz;
+          worldTan[tIdx + 2] = R[6] * tx + R[7] * ty + R[8] * tz;
+        }
+      }
+
+      if (px < rMinX) rMinX = px; if (px > rMaxX) rMaxX = px;
+      if (py < rMinY) rMinY = py; if (py > rMaxY) rMaxY = py;
+      if (pz < rMinZ) rMinZ = pz; if (pz > rMaxZ) rMaxZ = pz;
+    }
+  }
+
+  // 4. Recorte Volumétrico (Cropping) en los 3 ejes X, Y, Z
+  const spanX = Math.max(1e-6, rMaxX - rMinX);
+  const spanY = Math.max(1e-6, rMaxY - rMinY);
+  const spanZ = Math.max(1e-6, rMaxZ - rMinZ);
+  const eps = 1e-4;
+
+  const cutMinX = rMinX + spanX * (params.cropXMin / 100) - (params.cropXMin === 0 ? eps : 0);
+  const cutMaxX = rMinX + spanX * (params.cropXMax / 100) + (params.cropXMax === 100 ? eps : 0);
+  const cutMinY = rMinY + spanY * (params.cropYMin / 100) - (params.cropYMin === 0 ? eps : 0);
+  const cutMaxY = rMinY + spanY * (params.cropYMax / 100) + (params.cropYMax === 100 ? eps : 0);
+  const cutMinZ = rMinZ + spanZ * (params.cropZMin / 100) - (params.cropZMin === 0 ? eps : 0);
+  const cutMaxZ = rMinZ + spanZ * (params.cropZMax / 100) + (params.cropZMax === 100 ? eps : 0);
+
+  const isCropping = (
+    params.cropXMin > 0 || params.cropXMax < 100 ||
+    params.cropYMin > 0 || params.cropYMax < 100 ||
+    params.cropZMin > 0 || params.cropZMax < 100
+  );
+
+  const inBox = (x, y, z) => (
+    x >= cutMinX && x <= cutMaxX &&
+    y >= cutMinY && y <= cutMaxY &&
+    z >= cutMinZ && z <= cutMaxZ
+  );
+
+  let postMinX = Infinity, postMaxX = -Infinity;
+  let postMinY = Infinity, postMaxY = -Infinity;
+  let postMinZ = Infinity, postMaxZ = -Infinity;
+  const survivingPrimitives = [];
+
+  const defaultBuffer = root.listBuffers()[0] || doc.createBuffer();
+
+  for (const rec of primRecords) {
+    const { mesh, prim, vCount, worldPos, worldNorm, worldTan } = rec;
+    const mode = prim.getMode();
+
+    if (!isCropping || mode !== 4) {
+      // Actualizar posición, normal y tangente sin recortar triángulos
+      for (let i = 0; i < vCount; i++) {
+        const idx = i * 3;
+        const px = worldPos[idx], py = worldPos[idx + 1], pz = worldPos[idx + 2];
+        if (px < postMinX) postMinX = px; if (px > postMaxX) postMaxX = px;
+        if (py < postMinY) postMinY = py; if (py > postMaxY) postMaxY = py;
+        if (pz < postMinZ) postMinZ = pz; if (pz > postMaxZ) postMaxZ = pz;
+      }
+      survivingPrimitives.push({ prim, finalPos: worldPos, finalNorm: worldNorm, finalTan: worldTan });
+      continue;
+    }
+
+    // Obtener o generar índices de triángulos
+    const indicesAcc = prim.getIndices();
+    const indexArray = indicesAcc ? indicesAcc.getArray() : null;
+    const totalIndices = indexArray ? indexArray.length : vCount;
+    const triCount = Math.floor(totalIndices / 3);
+    const keptIndices = [];
+
+    for (let t = 0; t < triCount; t++) {
+      const i0 = indexArray ? indexArray[t * 3] : t * 3;
+      const i1 = indexArray ? indexArray[t * 3 + 1] : t * 3 + 1;
+      const i2 = indexArray ? indexArray[t * 3 + 2] : t * 3 + 2;
+
+      const x0 = worldPos[i0 * 3], y0 = worldPos[i0 * 3 + 1], z0 = worldPos[i0 * 3 + 2];
+      const x1 = worldPos[i1 * 3], y1 = worldPos[i1 * 3 + 1], z1 = worldPos[i1 * 3 + 2];
+      const x2 = worldPos[i2 * 3], y2 = worldPos[i2 * 3 + 1], z2 = worldPos[i2 * 3 + 2];
+
+      let keep = false;
+      if (params.cropMode === 'strict') {
+        keep = inBox(x0, y0, z0) && inBox(x1, y1, z1) && inBox(x2, y2, z2);
+      } else if (params.cropMode === 'any') {
+        keep = inBox(x0, y0, z0) || inBox(x1, y1, z1) || inBox(x2, y2, z2);
+      } else {
+        // Por centroide del triángulo
+        const cx = (x0 + x1 + x2) / 3;
+        const cy = (y0 + y1 + y2) / 3;
+        const cz = (z0 + z1 + z2) / 3;
+        keep = inBox(cx, cy, cz);
+      }
+
+      if (keep) {
+        keptIndices.push(i0, i1, i2);
+      }
+    }
+
+    if (keptIndices.length === 0) {
+      mesh.removePrimitive(prim);
+      prim.dispose();
+      continue;
+    }
+
+    // Compactar buffers de vértices para conservar únicamente los vértices usados por keptIndices
+    const remap = new Int32Array(vCount).fill(-1);
+    const usedVertices = [];
+    const newIndices = new Uint32Array(keptIndices.length);
+
+    for (let k = 0; k < keptIndices.length; k++) {
+      const oldIdx = keptIndices[k];
+      let newIdx = remap[oldIdx];
+      if (newIdx === -1) {
+        newIdx = usedVertices.length;
+        remap[oldIdx] = newIdx;
+        usedVertices.push(oldIdx);
+      }
+      newIndices[k] = newIdx;
+    }
+
+    const newVCount = usedVertices.length;
+    const compactPos = new Float32Array(newVCount * 3);
+    const compactNorm = worldNorm ? new Float32Array(newVCount * 3) : null;
+    const compactTan = worldTan ? new Float32Array(newVCount * 4) : null;
+
+    for (let ni = 0; ni < newVCount; ni++) {
+      const oi = usedVertices[ni];
+      const px = worldPos[oi * 3], py = worldPos[oi * 3 + 1], pz = worldPos[oi * 3 + 2];
+      compactPos[ni * 3] = px;
+      compactPos[ni * 3 + 1] = py;
+      compactPos[ni * 3 + 2] = pz;
+      if (px < postMinX) postMinX = px; if (px > postMaxX) postMaxX = px;
+      if (py < postMinY) postMinY = py; if (py > postMaxY) postMaxY = py;
+      if (pz < postMinZ) postMinZ = pz; if (pz > postMaxZ) postMaxZ = pz;
+
+      if (compactNorm) {
+        compactNorm[ni * 3] = worldNorm[oi * 3];
+        compactNorm[ni * 3 + 1] = worldNorm[oi * 3 + 1];
+        compactNorm[ni * 3 + 2] = worldNorm[oi * 3 + 2];
+      }
+      if (compactTan) {
+        compactTan[ni * 4] = worldTan[oi * 4];
+        compactTan[ni * 4 + 1] = worldTan[oi * 4 + 1];
+        compactTan[ni * 4 + 2] = worldTan[oi * 4 + 2];
+        compactTan[ni * 4 + 3] = worldTan[oi * 4 + 3];
+      }
+    }
+
+    // Reconstruir otros atributos de vértice (TEXCOORD_0, COLOR_0, JOINTS_0, etc.)
+    for (const semantic of prim.listSemantics()) {
+      if (semantic === 'POSITION' || semantic === 'NORMAL' || semantic === 'TANGENT') continue;
+      const oldAcc = prim.getAttribute(semantic);
+      if (!oldAcc) continue;
+      const elSize = oldAcc.getElementSize();
+      const oldArr = oldAcc.getArray();
+      const TypedCtor = oldArr ? oldArr.constructor : Float32Array;
+      const newArr = new TypedCtor(newVCount * elSize);
+      const elemTmp = new Array(elSize).fill(0);
+
+      if (oldArr && !oldAcc.getNormalized()) {
+        for (let ni = 0; ni < newVCount; ni++) {
+          const oi = usedVertices[ni];
+          for (let c = 0; c < elSize; c++) {
+            newArr[ni * elSize + c] = oldArr[oi * elSize + c];
+          }
+        }
+      } else {
+        for (let ni = 0; ni < newVCount; ni++) {
+          oldAcc.getElement(usedVertices[ni], elemTmp);
+          for (let c = 0; c < elSize; c++) {
+            newArr[ni * elSize + c] = elemTmp[c];
+          }
+        }
+      }
+
+      const newAcc = doc.createAccessor(semantic)
+        .setBuffer(oldAcc.getBuffer() || defaultBuffer)
+        .setType(oldAcc.getType())
+        .setNormalized(oldAcc.getNormalized())
+        .setArray(newArr);
+      prim.setAttribute(semantic, newAcc);
+    }
+
+    // Asignar nuevo buffer de índices
+    const finalIndexArray = newVCount < 65535 ? new Uint16Array(newIndices) : newIndices;
+    const newIdxAcc = doc.createAccessor('indices')
+      .setBuffer(indicesAcc?.getBuffer() || defaultBuffer)
+      .setType('SCALAR')
+      .setArray(finalIndexArray);
+    prim.setIndices(newIdxAcc);
+
+    survivingPrimitives.push({ prim, finalPos: compactPos, finalNorm: compactNorm, finalTan: compactTan });
+  }
+
+  if (survivingPrimitives.length === 0 || !Number.isFinite(postMinX)) {
+    throw new Error('El recorte seleccionado eliminó todos los triángulos. Amplía los rangos Mín/Máx en X, Y o Z.');
+  }
+
+  // 5. Alineación de Pivote para WebAR (Centrado horizontal X=0, Z=0 y Base apoyada en Y=0)
+  const offsetX = params.centerXZ ? -((postMinX + postMaxX) * 0.5) : 0;
+  const offsetY = params.groundY ? -postMinY : 0;
+  const offsetZ = params.centerXZ ? -((postMinZ + postMaxZ) * 0.5) : 0;
+
+  for (const item of survivingPrimitives) {
+    const { prim, finalPos, finalNorm, finalTan } = item;
+    if (offsetX !== 0 || offsetY !== 0 || offsetZ !== 0) {
+      for (let i = 0; i < finalPos.length; i += 3) {
+        finalPos[i] += offsetX;
+        finalPos[i + 1] += offsetY;
+        finalPos[i + 2] += offsetZ;
+      }
+    }
+
+    const oldPosAcc = prim.getAttribute('POSITION');
+    const newPosAcc = doc.createAccessor('POSITION')
+      .setBuffer(oldPosAcc?.getBuffer() || defaultBuffer)
+      .setType('VEC3')
+      .setArray(finalPos);
+    prim.setAttribute('POSITION', newPosAcc);
+
+    if (finalNorm) {
+      const oldNormAcc = prim.getAttribute('NORMAL');
+      const newNormAcc = doc.createAccessor('NORMAL')
+        .setBuffer(oldNormAcc?.getBuffer() || defaultBuffer)
+        .setType('VEC3')
+        .setArray(finalNorm);
+      prim.setAttribute('NORMAL', newNormAcc);
+    }
+
+    if (finalTan) {
+      const oldTanAcc = prim.getAttribute('TANGENT');
+      const newTanAcc = doc.createAccessor('TANGENT')
+        .setBuffer(oldTanAcc?.getBuffer() || defaultBuffer)
+        .setType('VEC4')
+        .setArray(finalTan);
+      prim.setAttribute('TANGENT', newTanAcc);
+    }
+  }
+
+  return {
+    finalDims: {
+      x: postMaxX - postMinX,
+      y: postMaxY - postMinY,
+      z: postMaxZ - postMinZ
+    }
+  };
+}
+
+/* ==========================================================================
+   INSPECCIÓN INICIAL DEL MODELO Y CÁLCULO DE LÍMITES MÈTRICOS
+   ========================================================================== */
+
+async function inspectInitialModel(bytes) {
+  await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
+  const io = new WebIO()
+    .registerExtensions(ALL_EXTENSIONS)
+    .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
+
+  const doc = await io.readBinary(new Uint8Array(bytes));
+  origTriangleCount = countTriangles(doc);
+  editedTriangleCount = origTriangleCount;
+
+  // Calcular AABB original en espacio global
+  let minX = Infinity, maxX = -Infinity;
+  let minY = Infinity, maxY = -Infinity;
+  let minZ = Infinity, maxZ = -Infinity;
+  const tmp = [0, 0, 0];
+
+  for (const node of doc.getRoot().listNodes()) {
+    const mesh = node.getMesh();
+    if (!mesh) continue;
+    const wm = typeof node.getWorldMatrix === 'function'
+      ? node.getWorldMatrix()
+      : [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    for (const prim of mesh.listPrimitives()) {
+      const pos = prim.getAttribute('POSITION');
+      if (!pos) continue;
+      const count = pos.getCount();
+      // Muestreo rápido si supera 80k vértices para respuesta instantánea al cargar
+      const step = count > 80000 ? Math.floor(count / 40000) : 1;
+      for (let i = 0; i < count; i += step) {
+        pos.getElement(i, tmp);
+        const wx = wm[0] * tmp[0] + wm[4] * tmp[1] + wm[8] * tmp[2] + wm[12];
+        const wy = wm[1] * tmp[0] + wm[5] * tmp[1] + wm[9] * tmp[2] + wm[13];
+        const wz = wm[2] * tmp[0] + wm[6] * tmp[1] + wm[10] * tmp[2] + wm[14];
+        if (wx < minX) minX = wx; if (wx > maxX) maxX = wx;
+        if (wy < minY) minY = wy; if (wy > maxY) maxY = wy;
+        if (wz < minZ) minZ = wz; if (wz > maxZ) maxZ = wz;
+      }
+    }
+  }
+
+  if (Number.isFinite(minX)) {
+    baseBounds = { minX, maxX, minY, maxY, minZ, maxZ };
+    rotatedBounds = { ...baseBounds };
+  }
+  updateEditUIReadouts();
+  dom.hudTris.textContent = `Triángulos: ${fmtNumber(origTriangleCount)}`;
+}
+
+function updateRotatedBoundsApproximation() {
+  if (!baseBounds) return;
+  const p = getEditParams();
+  const R = buildRotationMatrix3x3(p.rotX, p.rotY, p.rotZ);
+  const cx = (baseBounds.minX + baseBounds.maxX) * 0.5;
+  const cy = (baseBounds.minY + baseBounds.maxY) * 0.5;
+  const cz = (baseBounds.minZ + baseBounds.maxZ) * 0.5;
+
+  const corners = [
+    [baseBounds.minX, baseBounds.minY, baseBounds.minZ],
+    [baseBounds.maxX, baseBounds.minY, baseBounds.minZ],
+    [baseBounds.minX, baseBounds.maxY, baseBounds.minZ],
+    [baseBounds.maxX, baseBounds.maxY, baseBounds.minZ],
+    [baseBounds.minX, baseBounds.minY, baseBounds.maxZ],
+    [baseBounds.maxX, baseBounds.minY, baseBounds.maxZ],
+    [baseBounds.minX, baseBounds.maxY, baseBounds.maxZ],
+    [baseBounds.maxX, baseBounds.maxY, baseBounds.maxZ]
+  ];
+
+  let minX = Infinity, maxX = -Infinity;
+  let minY = Infinity, maxY = -Infinity;
+  let minZ = Infinity, maxZ = -Infinity;
+
+  for (const [x, y, z] of corners) {
+    const dx = x - cx, dy = y - cy, dz = z - cz;
+    const rx = cx + R[0] * dx + R[1] * dy + R[2] * dz;
+    const ry = cy + R[3] * dx + R[4] * dy + R[5] * dz;
+    const rz = cz + R[6] * dx + R[7] * dy + R[8] * dz;
+    if (rx < minX) minX = rx; if (rx > maxX) maxX = rx;
+    if (ry < minY) minY = ry; if (ry > maxY) maxY = ry;
+    if (rz < minZ) minZ = rz; if (rz > maxZ) maxZ = rz;
+  }
+  rotatedBounds = { minX, maxX, minY, maxY, minZ, maxZ };
+}
+
+function updateEditUIReadouts() {
+  const p = getEditParams();
+  dom.rotXVal.textContent = `${p.rotX}°`;
+  dom.rotYVal.textContent = `${p.rotY}°`;
+  dom.rotZVal.textContent = `${p.rotZ}°`;
+
+  dom.cropXMinVal.textContent = `${p.cropXMin}%`;
+  dom.cropXMaxVal.textContent = `${p.cropXMax}%`;
+  dom.cropYMinVal.textContent = `${p.cropYMin}%`;
+  dom.cropYMaxVal.textContent = `${p.cropYMax}%`;
+  dom.cropZMinVal.textContent = `${p.cropZMin}%`;
+  dom.cropZMaxVal.textContent = `${p.cropZMax}%`;
+
+  const fracX = (p.cropXMax - p.cropXMin) / 100;
+  const fracY = (p.cropYMax - p.cropYMin) / 100;
+  const fracZ = (p.cropZMax - p.cropZMin) / 100;
+  const volPct = Math.round(fracX * fracY * fracZ * 100);
+  dom.cropSummary.textContent = `${volPct}% volumen activo`;
+
+  updateRotatedBoundsApproximation();
+
+  if (rotatedBounds) {
+    const sx = (rotatedBounds.maxX - rotatedBounds.minX) * fracX;
+    const sy = (rotatedBounds.maxY - rotatedBounds.minY) * fracY;
+    const sz = (rotatedBounds.maxZ - rotatedBounds.minZ) * fracZ;
+    dom.spanXMetric.textContent = fmtMeters(sx);
+    dom.spanYMetric.textContent = fmtMeters(sy);
+    dom.spanZMetric.textContent = fmtMeters(sz);
+    dom.hudDims.textContent = `Caja activa: ${fmtMeters(sx)} × ${fmtMeters(sy)} × ${fmtMeters(sz)}`;
+  } else {
+    dom.spanXMetric.textContent = '—';
+    dom.spanYMetric.textContent = '—';
+    dom.spanZMetric.textContent = '—';
+    dom.hudDims.textContent = 'Dimensiones: —';
+  }
+
+  drawCropOverlay();
+}
+
+/* ==========================================================================
+   CAJA VISUAL HOLOGRÁFICA 3D DE RECORTE Y EJES (<canvas> + <model-viewer>)
+   ========================================================================== */
+
+function drawCropOverlay() {
+  const canvas = dom.cropCanvas;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const dpr = window.devicePixelRatio || 1;
+  const rect = dom.viewerStage.getBoundingClientRect();
+  if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+  }
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  const W = rect.width;
+  const H = rect.height;
+  ctx.clearRect(0, 0, W, H);
+
+  if (!selectedFile || !dom.showGizmo.checked || typeof dom.viewer.getCameraOrbit !== 'function') {
+    ctx.restore();
+    return;
+  }
+
+  let dims, target, orbit, fovDeg;
+  try {
+    dims = dom.viewer.getDimensions();
+    target = dom.viewer.getCameraTarget();
+    orbit = dom.viewer.getCameraOrbit();
+    fovDeg = dom.viewer.getFieldOfView();
+  } catch {
+    ctx.restore();
+    return;
+  }
+
+  if (!dims || (dims.x === 0 && dims.y === 0 && dims.z === 0)) {
+    ctx.restore();
+    return;
+  }
+
+  // Cámara orbital de model-viewer en coordenadas del visor
+  const theta = orbit.theta;
+  const phi = Math.max(0.001, Math.min(Math.PI - 0.001, orbit.phi));
+  const radius = Math.max(0.01, orbit.radius);
+
+  const camX = target.x + radius * Math.sin(phi) * Math.sin(theta);
+  const camY = target.y + radius * Math.cos(phi);
+  const camZ = target.z + radius * Math.sin(phi) * Math.cos(theta);
+
+  // Vectores base de la cámara (Forward, Right, Up)
+  let fx = target.x - camX, fy = target.y - camY, fz = target.z - camZ;
+  const fLen = Math.hypot(fx, fy, fz) || 1;
+  fx /= fLen; fy /= fLen; fz /= fLen;
+
+  // Right = Forward x WorldUp(0,1,0)
+  let rx = -fz, ry = 0, rz = fx;
+  const rLen = Math.hypot(rx, ry, rz) || 1;
+  rx /= rLen; ry /= rLen; rz /= rLen;
+
+  // Up = Right x Forward
+  const ux = ry * fz - rz * fy;
+  const uy = rz * fx - rx * fz;
+  const uz = rx * fy - ry * fx;
+
+  const fovRad = (fovDeg * Math.PI) / 180;
+  const focal = (H * 0.5) / Math.tan(fovRad * 0.5);
+
+  function project3D(px, py, pz) {
+    const dx = px - camX, dy = py - camY, dz = pz - camZ;
+    const cz = dx * fx + dy * fy + dz * fz;
+    if (cz <= 0.01) return null;
+    const cx = dx * rx + dy * ry + dz * rz;
+    const cy = dx * ux + dy * uy + dz * uz;
+    return {
+      x: W * 0.5 + (cx / cz) * focal,
+      y: H * 0.5 - (cy / cz) * focal,
+      depth: cz
+    };
+  }
+
+  const p = getEditParams();
+  const halfX = dims.x * 0.5;
+  const halfY = dims.y * 0.5;
+  const halfZ = dims.z * 0.5;
+
+  // En vista "original" proyectamos la rotación y el recorte sobre el volumen original;
+  // en vista "edited" / "optimized" la malla ya está recortada, así que la caja envuelve el modelo resultante.
+  const isShowingOriginal = currentViewMode === 'original';
+  const R = isShowingOriginal ? buildRotationMatrix3x3(-p.rotX, -p.rotY, -p.rotZ) : [1,0,0, 0,1,0, 0,0,1];
+
+  function toViewerWorld(lx, ly, lz) {
+    // Rotar si estamos previsualizando la caja sobre el modelo original sin rotar
+    const rxp = R[0] * lx + R[1] * ly + R[2] * lz;
+    const ryp = R[3] * lx + R[4] * ly + R[5] * lz;
+    const rzp = R[6] * lx + R[7] * dy_helper(lx, ly, lz);
+    return [target.x + rxp, target.y + ryp, target.z + rzp];
+  }
+  function dy_helper(lx, ly, lz) { return lz; }
+
+  // 1. Dibujar el Bounding Box completo original (línea punteada tenue)
+  const fullCorners = [
+    [-halfX, -halfY, -halfZ], [halfX, -halfY, -halfZ], [halfX, halfY, -halfZ], [-halfX, halfY, -halfZ],
+    [-halfX, -halfY,  halfZ], [halfX, -halfY,  halfZ], [halfX, halfY,  halfZ], [-halfX, halfY,  halfZ]
+  ].map(([x, y, z]) => project3D(target.x + x, target.y + y, target.z + z));
+
+  const edges = [
+    [0,1],[1,2],[2,3],[3,0],
+    [4,5],[5,6],[6,7],[7,4],
+    [0,4],[1,5],[2,6],[3,7]
+  ];
+
+  ctx.strokeStyle = 'rgba(163, 255, 208, 0.22)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  for (const [a, b] of edges) {
+    if (fullCorners[a] && fullCorners[b]) {
+      ctx.moveTo(fullCorners[a].x, fullCorners[a].y);
+      ctx.lineTo(fullCorners[b].x, fullCorners[b].y);
+    }
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 2. Calcular los límites activos de la caja de recorte
+  const x0 = isShowingOriginal ? -halfX + dims.x * (p.cropXMin / 100) : -halfX;
+  const x1 = isShowingOriginal ? -halfX + dims.x * (p.cropXMax / 100) :  halfX;
+  const y0 = isShowingOriginal ? -halfY + dims.y * (p.cropYMin / 100) : -halfY;
+  const y1 = isShowingOriginal ? -halfY + dims.y * (p.cropYMax / 100) :  halfY;
+  const z0 = isShowingOriginal ? -halfZ + dims.z * (p.cropZMin / 100) : -halfZ;
+  const z1 = isShowingOriginal ? -halfZ + dims.z * (p.cropZMax / 100) :  halfZ;
+
+  const cropCorners3D = [
+    [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
+    [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]
+  ].map(([lx, ly, lz]) => {
+    const [wx, wy, wz] = toViewerWorld(lx, ly, lz);
+    return project3D(wx, wy, wz);
+  });
+
+  // 3. Dibujar el plano de apoyo WebAR (Base Y Mín / Y=0) con retícula esmeralda
+  const baseQuad = [cropCorners3D[0], cropCorners3D[1], cropCorners3D[5], cropCorners3D[4]];
+  if (baseQuad.every(Boolean)) {
+    ctx.fillStyle = p.groundY ? 'rgba(85, 255, 160, 0.13)' : 'rgba(255, 207, 129, 0.08)';
+    ctx.beginPath();
+    ctx.moveTo(baseQuad[0].x, baseQuad[0].y);
+    ctx.lineTo(baseQuad[1].x, baseQuad[1].y);
+    ctx.lineTo(baseQuad[2].x, baseQuad[2].y);
+    ctx.lineTo(baseQuad[3].x, baseQuad[3].y);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Resaltar caras del eje que el usuario esté ajustando activamente
+  const axisFaces = {
+    x: [[0,3,7,4], [1,2,6,5], 'rgba(255, 123, 147, 0.18)', '#ff7b93'],
+    y: [[0,1,5,4], [3,2,6,7], 'rgba(85, 255, 160, 0.18)', '#55ffa0'],
+    z: [[0,1,2,3], [4,5,6,7], 'rgba(102, 217, 255, 0.18)', '#66d9ff']
+  };
+
+  if (activeSliderAxis && axisFaces[activeSliderAxis]) {
+    const [fMin, fMax, fillCol, strokeCol] = axisFaces[activeSliderAxis];
+    for (const face of [fMin, fMax]) {
+      const pts = face.map(i => cropCorners3D[i]);
+      if (pts.every(Boolean)) {
+        ctx.fillStyle = fillCol;
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        ctx.lineTo(pts[1].x, pts[1].y);
+        ctx.lineTo(pts[2].x, pts[2].y);
+        ctx.lineTo(pts[3].x, pts[3].y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+  }
+
+  // 4. Dibujar aristas de la caja de recorte activa
+  ctx.strokeStyle = '#55ffa0';
+  ctx.lineWidth = 1.85;
+  ctx.beginPath();
+  for (const [a, b] of edges) {
+    if (cropCorners3D[a] && cropCorners3D[b]) {
+      ctx.moveTo(cropCorners3D[a].x, cropCorners3D[a].y);
+      ctx.lineTo(cropCorners3D[b].x, cropCorners3D[b].y);
+    }
+  }
+  ctx.stroke();
+
+  // Dibujar vértices de esquina de la caja de recorte
+  ctx.fillStyle = '#a3ffd0';
+  for (const pt of cropCorners3D) {
+    if (!pt) continue;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 5. Dibujar Gizmo de Ejes 3D (+X, +Y, +Z) en la esquina u origen de la base
+  const origin3D = toViewerWorld((x0 + x1) * 0.5, y0, (z0 + z1) * 0.5);
+  const axisLen = Math.max(dims.x, dims.y, dims.z) * 0.28;
+  const pOrigin = project3D(origin3D[0], origin3D[1], origin3D[2]);
+  const axesDef = [
+    { label: '+X', vec: toViewerWorld((x0 + x1) * 0.5 + axisLen, y0, (z0 + z1) * 0.5), color: '#ff7b93' },
+    { label: '+Y (Arriba)', vec: toViewerWorld((x0 + x1) * 0.5, y0 + axisLen, (z0 + z1) * 0.5), color: '#55ffa0' },
+    { label: '+Z', vec: toViewerWorld((x0 + x1) * 0.5, y0, (z0 + z1) * 0.5 + axisLen), color: '#66d9ff' }
+  ];
+
+  if (pOrigin) {
+    ctx.font = '700 11px system-ui, sans-serif';
+    for (const ax of axesDef) {
+      const pEnd = project3D(ax.vec[0], ax.vec[1], ax.vec[2]);
+      if (!pEnd) continue;
+      ctx.strokeStyle = ax.color;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(pOrigin.x, pOrigin.y);
+      ctx.lineTo(pEnd.x, pEnd.y);
+      ctx.stroke();
+
+      ctx.fillStyle = ax.color;
+      ctx.fillText(ax.label, pEnd.x + 5, pEnd.y + 3);
+    }
+    if (p.groundY) {
+      ctx.fillStyle = '#a3ffd0';
+      ctx.font = '600 10px system-ui, sans-serif';
+      ctx.fillText('Pivote Base (Y=0)', pOrigin.x + 6, pOrigin.y + 13);
+    }
+  }
+
+  ctx.restore();
+}
+
+/* ==========================================================================
+   VISTA PREVIA RÁPIDA DE EDICIÓN 3D (SIN ESPERAR A WEBP/MESHOPT)
+   ========================================================================== */
+
+async function generateEditedPreview() {
+  if (!rawFileBytes || busy || !libraryReady) return;
+  busy = true;
+  dom.previewEditBtn.disabled = true;
+  status('Aplicando rotación y recorte 3D en vista previa...');
+
+  try {
+    await tick();
+    const io = new WebIO()
+      .registerExtensions(ALL_EXTENSIONS)
+      .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
+
+    const doc = await io.readBinary(new Uint8Array(rawFileBytes));
+    const params = getEditParams();
+    applySpatialEditsToDocument(doc, params);
+    await doc.transform(prune());
+
+    editedTriangleCount = countTriangles(doc);
+    const outBytes = await io.writeBinary(doc);
+    editPreviewBlob = new Blob([outBytes], { type: 'model/gltf-binary' });
+
+    if (editUrl) URL.revokeObjectURL(editUrl);
+    editUrl = URL.createObjectURL(editPreviewBlob);
+
+    dom.showEdited.disabled = false;
+    dom.downloadPreview.hidden = false;
+    switchViewerTab('edited');
+    status(`Vista previa actualizada (${fmtNumber(editedTriangleCount)} triángulos tras recorte).`, 'good');
+    log(`Vista previa 3D aplicada: Rot(${params.rotX}°, ${params.rotY}°, ${params.rotZ}°) | ${fmtNumber(editedTriangleCount)} triángulos.`);
+  } catch (e) {
+    status(e?.message || String(e), 'error');
+    log('Aviso en vista previa: ' + (e?.message || e));
+  } finally {
+    busy = false;
+    dom.previewEditBtn.disabled = !selectedFile;
+  }
+}
+
+function scheduleAutoPreview() {
+  if (!dom.autoPreview.checked || !selectedFile || busy) return;
+  clearTimeout(previewDebounceTimer);
+  previewDebounceTimer = setTimeout(() => {
+    generateEditedPreview();
+  }, 180);
+}
+
+/* ==========================================================================
+   GESTIÓN DE ARCHIVO CARGADO Y PESTAÑAS DEL VISOR
+   ========================================================================== */
+
+async function display(file) {
+  if (busy) return;
+  resetOutput();
+  freeUrls();
+  selectedFile = file;
+  rawFileBytes = null;
+  baseBounds = null;
+  rotatedBounds = null;
+
+  if (!file) {
+    dom.fileInfo.classList.remove('show');
+    dom.viewer.removeAttribute('src');
+    dom.showOriginal.disabled = true;
+    dom.previewEditBtn.disabled = true;
+    dom.resetEditBtn.disabled = true;
+    dom.viewerHint.textContent = 'Carga un GLB para previsualizarlo.';
+    dom.run.disabled = true;
+    status('Selecciona un GLB para comenzar.');
+    drawCropOverlay();
+    return;
+  }
+
+  if (!file.name.toLowerCase().endsWith('.glb')) {
+    selectedFile = null;
+    status('Selecciona un archivo con extensión .glb.', 'error');
+    dom.run.disabled = true;
+    return;
+  }
+
+  if (file.size < 20) {
+    selectedFile = null;
+    status('El archivo está vacío o no es un GLB válido.', 'error');
+    dom.run.disabled = true;
+    return;
+  }
+
+  dom.fileName.textContent = file.name;
+  dom.fileSize.textContent = prettyBytes(file.size);
+  dom.fileInfo.classList.add('show');
+
+  origUrl = URL.createObjectURL(file);
+  dom.viewer.setAttribute('src', origUrl);
+  dom.showOriginal.disabled = false;
+  dom.previewEditBtn.disabled = false;
+  dom.resetEditBtn.disabled = false;
+  dom.viewerHint.textContent = 'Vista original: ajusta los deslizadores de rotación y recorte o gira con el ratón.';
+  dom.run.disabled = !libraryReady;
+
+  status(libraryReady ? 'Analizando dimensiones del modelo...' : 'Cargando motor de optimización...');
+  log(`Modelo cargado: ${file.name} (${prettyBytes(file.size)})`);
+
+  try {
+    rawFileBytes = await file.arrayBuffer();
+    await inspectInitialModel(rawFileBytes);
+    status('Modelo listo para editar y optimizar.', 'good');
+  } catch (e) {
+    status('Error al inspeccionar GLB: ' + (e?.message || e), 'error');
+  }
+}
+
+function switchViewerTab(mode) {
+  if (mode === 'edited' && !editUrl) return;
+  if (mode === 'optimized' && !optimUrl) return;
+  currentViewMode = mode;
+
+  const targetUrl = mode === 'optimized' ? optimUrl : mode === 'edited' ? editUrl : origUrl;
+  dom.viewer.setAttribute('src', targetUrl);
+
+  dom.showOriginal.classList.toggle('active', mode === 'original');
+  dom.showEdited.classList.toggle('active', mode === 'edited');
+  dom.showOptimized.classList.toggle('active', mode === 'optimized');
+
+  if (mode === 'original') {
+    dom.viewerModeBadge.textContent = 'Original + Guía 3D';
+    dom.hudTris.textContent = `Triángulos originales: ${fmtNumber(origTriangleCount)}`;
+    dom.viewerHint.textContent = 'Vista original: la caja holográfica verde muestra qué parte se conservará al recortar.';
+  } else if (mode === 'edited') {
+    dom.viewerModeBadge.textContent = 'Malla Recortada / Rotada';
+    dom.hudTris.textContent = `Triángulos tras recorte: ${fmtNumber(editedTriangleCount)}`;
+    dom.viewerHint.textContent = 'Vista previa de edición: malla con rotación, recorte en 3 ejes y pivote WebAR aplicados.';
+  } else {
+    dom.viewerModeBadge.textContent = 'GLB Optimizado Final';
+    dom.hudTris.textContent = `Triángulos finales: ${fmtNumber(optimizedTriangleCount)}`;
+    dom.viewerHint.textContent = 'Vista optimizada final: inspecciona bordes, texturas WebP y topología antes de descargar.';
+  }
+  setTimeout(drawCropOverlay, 60);
+}
+
+/* ==========================================================================
+   CONVERSIÓN DE TEXTURAS WEBP Y FLUJO COMPLETO DE OPTIMIZACIÓN
+   ========================================================================== */
+
+async function imageToWebP(image, mime, quality, maxSize) {
+  const bmp = await createImageBitmap(new Blob([image], { type: mime }));
+  try {
+    const scale = maxSize ? Math.min(1, maxSize / Math.max(bmp.width, bmp.height)) : 1;
+    const w = Math.max(1, Math.round(bmp.width * scale));
+    const h = Math.max(1, Math.round(bmp.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) throw new Error('No se pudo abrir el contexto 2D del navegador.');
+    ctx.drawImage(bmp, 0, 0, w, h);
+    const b = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', quality));
+    canvas.width = 1;
+    canvas.height = 1;
+    if (!b || b.type !== 'image/webp') throw new Error('Este navegador no permite exportar texturas WebP.');
+    return new Uint8Array(await b.arrayBuffer());
+  } finally {
+    bmp.close();
+  }
+}
+
+async function webpTextures(doc, quality, maxSize) {
+  let count = 0, skip = 0;
+  for (const texture of doc.getRoot().listTextures()) {
+    const image = texture.getImage(), mime = texture.getMimeType();
+    if (!image || !['image/png', 'image/jpeg', 'image/webp'].includes(mime)) { skip++; continue; }
+    if (listTextureSlots(texture).some(x => /normaltexture/i.test(x))) { skip++; continue; }
+    try {
+      const bmp = await createImageBitmap(new Blob([image], { type: mime }));
+      const origWidth = bmp.width, origHeight = bmp.height;
+      bmp.close();
+      if (mime === 'image/webp' && (!maxSize || Math.max(origWidth, origHeight) <= maxSize)) { skip++; continue; }
+      const newImage = await imageToWebP(new Uint8Array(image), mime, quality, maxSize);
+      if (newImage.byteLength < image.byteLength) {
+        texture.setImage(newImage).setMimeType('image/webp');
+        const uri = texture.getURI();
+        if (uri) texture.setURI(uri.replace(/\.[^.]+$/, '') + '.webp');
+        count++;
+        log(`Textura WebP: ${prettyBytes(image.byteLength)} → ${prettyBytes(newImage.byteLength)}`);
+      } else {
+        skip++;
+      }
+    } catch (e) {
+      skip++;
+      log('Textura omitida: ' + (e?.message || e));
+    }
+  }
+  if (doc.getRoot().listTextures().some(t => t.getMimeType() === 'image/webp')) {
+    doc.createExtension(EXTTextureWebP).setRequired(true);
+  }
+  log(`Texturas procesadas: ${count} convertidas a WebP, ${skip} intactas.`);
+  return count;
+}
+
+async function optimize() {
+  if (!selectedFile || !rawFileBytes || busy || !libraryReady) return;
+  busy = true;
+  dom.run.disabled = true;
+  dom.previewEditBtn.disabled = true;
+  dom.download.hidden = true;
+  dom.results.hidden = true;
+
+  const t0 = performance.now();
+  let etapa = 'Inicializando';
+
+  try {
+    etapa = 'Preparando bibliotecas';
+    progress(5, 'Preparando motor geométrico y compresor...');
+    await tick();
+    await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier.ready]);
+
+    const io = new WebIO()
+      .registerExtensions(ALL_EXTENSIONS)
+      .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
+
+    etapa = 'Lectura de binario GLB';
+    progress(12, 'Leyendo modelo GLB original...');
+    await tick();
+
+    const bytes = new Uint8Array(rawFileBytes.slice(0));
+    if (bytes.byteLength < 20 || new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0, true) !== 0x46546c67) {
+      throw new Error('El archivo no tiene una cabecera GLB válida.');
+    }
+
+    const doc = await io.readBinary(bytes);
+    const tBefore = countTriangles(doc);
+    origTriangleCount = tBefore;
+
+    // PASO CRÍTICO: Aplicar Rotación 3D, Recorte en 3 Ejes y Pivote WebAR ANTES de simplificar y comprimir
+    const editParams = getEditParams();
+    if (isSpatialEditActive(editParams)) {
+      etapa = 'Edición espacial (Rotación y Recorte 3D)';
+      progress(24, 'Aplicando rotación, recorte en 3 ejes y centrado de pivote...');
+      await tick();
+      applySpatialEditsToDocument(doc, editParams);
+    }
+
+    const tAfterCrop = countTriangles(doc);
+    editedTriangleCount = tAfterCrop;
+    log(`Geometría tras edición espacial: ${fmtNumber(tBefore)} → ${fmtNumber(tAfterCrop)} triángulos.`);
+
+    // Guardar también una copia de la vista previa editada si aún no existía
+    const previewBytes = await io.writeBinary(doc);
+    editPreviewBlob = new Blob([previewBytes], { type: 'model/gltf-binary' });
+    if (editUrl) URL.revokeObjectURL(editUrl);
+    editUrl = URL.createObjectURL(editPreviewBlob);
+    dom.showEdited.disabled = false;
+    dom.downloadPreview.hidden = false;
+
+    let converted = 0;
+    if ($('tex').checked) {
+      etapa = 'Compresión de texturas WebP';
+      progress(40, 'Convirtiendo y escalando texturas a WebP...');
+      await tick();
+      converted = await webpTextures(doc, Number($('quality').value) / 100, Number($('resolution').value));
+    }
+
+    if ($('clean').checked) {
+      etapa = 'Limpieza Weld + Dedup + Prune';
+      progress(56, 'Fusionando vértices y limpiando buffers huérfanos...');
+      await tick();
+      await doc.transform(weld({}), dedup(), prune());
+      log('Weld + Dedup + Prune completados.');
+    } else {
+      await doc.transform(prune());
+    }
+
+    if ($('simplify').checked && Number($('ratio').value) < 100) {
+      etapa = 'Simplificación de polígonos';
+      progress(72, 'Reduciendo triángulos con MeshoptSimplifier...');
+      await tick();
+      await doc.transform(simplify({
+        simplifier: MeshoptSimplifier,
+        ratio: Number($('ratio').value) / 100,
+        error: 0.01
+      }));
+      log('Simplificación poligonal terminada.');
+    }
+
+    const tFinal = countTriangles(doc);
+    optimizedTriangleCount = tFinal;
+
+    if ($('meshopt').checked) {
+      etapa = 'Compresión Meshopt';
+      progress(86, 'Codificando buffers con EXT_meshopt_compression...');
+      await tick();
+      await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'high' }));
+      log('Compresión Meshopt aplicada.');
+    }
+
+    etapa = 'Exportación de GLB';
+    progress(95, 'Empaquetando archivo GLB final...');
+    await tick();
+    const out = await io.writeBinary(doc);
+    if (!out || out.byteLength === 0) throw new Error('La exportación no produjo un archivo GLB válido.');
+
+    outputBlob = new Blob([out], { type: 'model/gltf-binary' });
+    if (optimUrl) URL.revokeObjectURL(optimUrl);
+    optimUrl = URL.createObjectURL(outputBlob);
+
+    const elapsed = ((performance.now() - t0) / 1000).toFixed(1) + ' s';
+    dom.originalBytes.textContent = prettyBytes(selectedFile.size);
+    dom.optimizedBytes.textContent = prettyBytes(out.byteLength);
+    dom.originalTris.textContent = fmtNumber(tBefore);
+    dom.croppedTris.textContent = fmtNumber(tAfterCrop);
+    dom.optimizedTris.textContent = fmtNumber(tFinal);
+    dom.runtime.textContent = `${converted} tex · ${elapsed}`;
+
+    const diff = 100 * (1 - out.byteLength / selectedFile.size);
+    dom.percent.textContent = (diff > 0 ? '−' : diff < 0 ? '+' : '') + Math.abs(diff).toFixed(1) + '%';
+    dom.savingsBox.classList.toggle('worse', diff < 0);
+    dom.savingsNote.textContent = diff >= 0 ? 'reducción total de peso del archivo' : 'el archivo final es más pesado que el original';
+
+    dom.results.hidden = false;
+    dom.download.hidden = false;
+    dom.showOptimized.disabled = false;
+    switchViewerTab('optimized');
+
+    progress(100, '¡Modelo editado y optimizado con éxito!');
+    status('Proceso finalizado. Revisa el modelo 3D y descárgalo.', 'good');
+    log(`GLB final listo: ${prettyBytes(out.byteLength)} (${diff.toFixed(1)}% ahorro, ${fmtNumber(tFinal)} triángulos).`);
+  } catch (e) {
+    const msg = e?.message || String(e);
+    status(`Error en ${etapa}: ${msg}`, 'error');
+    log(`ERROR [${etapa}]: ${msg}`);
+    dom.progress.hidden = true;
+  } finally {
+    busy = false;
+    dom.run.disabled = !selectedFile || !libraryReady;
+    dom.previewEditBtn.disabled = !selectedFile || !libraryReady;
+  }
+}
+
+/* ==========================================================================
+   EVENTOS DE INTERFAZ Y SINCRONIZACIÓN DE CONTROLES
+   ========================================================================== */
+
+// Carga por clic y arrastrar/soltar
+dom.drop.addEventListener('click', () => dom.file.click());
+dom.drop.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dom.file.click(); }
+});
+dom.file.addEventListener('change', () => { if (dom.file.files.length) display(dom.file.files[0]); });
+dom.clearFile.addEventListener('click', () => dom.file.click());
+
+for (const ev of ['dragenter', 'dragover']) {
+  dom.drop.addEventListener(ev, (e) => { e.preventDefault(); dom.drop.classList.add('drag'); });
+}
+for (const ev of ['dragleave', 'drop']) {
+  dom.drop.addEventListener(ev, (e) => { e.preventDefault(); dom.drop.classList.remove('drag'); });
+}
+dom.drop.addEventListener('drop', (e) => {
+  if (e.dataTransfer.files.length) display(e.dataTransfer.files[0]);
+});
+
+// Deslizadores de Rotación X, Y, Z
+for (const [axisKey, el] of [['x', dom.rotX], ['y', dom.rotY], ['z', dom.rotZ]]) {
+  el.addEventListener('input', () => {
+    activeSliderAxis = axisKey;
+    updateEditUIReadouts();
+  });
+  el.addEventListener('change', () => {
+    activeSliderAxis = null;
+    drawCropOverlay();
+    scheduleAutoPreview();
+  });
+}
+
+// Botones rápidos de rotación (-90°, 0°, +90°)
+document.querySelectorAll('[data-rot]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const [id, val] = btn.getAttribute('data-rot').split(':');
+    const input = $(id);
+    if (!input) return;
+    input.value = val;
+    updateEditUIReadouts();
+    scheduleAutoPreview();
+  });
+});
+
+// Deslizadores de Recorte Mín / Máx con validación cruzada
+const cropPairs = [
+  ['x', dom.cropXMin, dom.cropXMax],
+  ['y', dom.cropYMin, dom.cropYMax],
+  ['z', dom.cropZMin, dom.cropZMax]
+];
+
+for (const [axisKey, minEl, maxEl] of cropPairs) {
+  minEl.addEventListener('input', () => {
+    activeSliderAxis = axisKey;
+    if (Number(minEl.value) >= Number(maxEl.value)) {
+      minEl.value = Math.max(0, Number(maxEl.value) - 1);
+    }
+    updateEditUIReadouts();
+  });
+  maxEl.addEventListener('input', () => {
+    activeSliderAxis = axisKey;
+    if (Number(maxEl.value) <= Number(minEl.value)) {
+      maxEl.value = Math.min(100, Number(minEl.value) + 1);
+    }
+    updateEditUIReadouts();
+  });
+  for (const el of [minEl, maxEl]) {
+    el.addEventListener('change', () => {
+      activeSliderAxis = null;
+      drawCropOverlay();
+      scheduleAutoPreview();
+    });
+  }
+}
+
+for (const el of [dom.cropMode, dom.centerXZ, dom.groundY]) {
+  el.addEventListener('change', () => {
+    updateEditUIReadouts();
+    scheduleAutoPreview();
+  });
+}
+
+dom.previewEditBtn.addEventListener('click', generateEditedPreview);
+
+dom.resetEditBtn.addEventListener('click', () => {
+  dom.rotX.value = 0; dom.rotY.value = 0; dom.rotZ.value = 0;
+  dom.cropXMin.value = 0; dom.cropXMax.value = 100;
+  dom.cropYMin.value = 0; dom.cropYMax.value = 100;
+  dom.cropZMin.value = 0; dom.cropZMax.value = 100;
+  dom.centerXZ.checked = true;
+  dom.groundY.checked = true;
+  updateEditUIReadouts();
+  if (origUrl) switchViewerTab('original');
+  status('Parámetros de rotación y recorte restablecidos.');
+});
+
+// Controles de optimización
+for (const [toggle, target] of [['tex', 'texControls'], ['simplify', 'simplifyControls']]) {
+  $(toggle).addEventListener('change', () => { $(target).hidden = !$(toggle).checked; });
+}
+for (const [range, out] of [['quality', 'qualityValue'], ['ratio', 'ratioValue']]) {
+  $(range).addEventListener('input', () => { $(out).textContent = $(range).value + '%'; });
+}
+
+// Pestañas del visor 3D y sincronización de cámara con el Canvas HUD
+dom.showOriginal.addEventListener('click', () => switchViewerTab('original'));
+dom.showEdited.addEventListener('click', () => switchViewerTab('edited'));
+dom.showOptimized.addEventListener('click', () => switchViewerTab('optimized'));
+dom.showGizmo.addEventListener('change', drawCropOverlay);
+
+dom.viewer.addEventListener('camera-change', drawCropOverlay);
+dom.viewer.addEventListener('load', () => {
+  drawCropOverlay();
+});
+window.addEventListener('resize', drawCropOverlay);
+
+// Ejecución y descargas de archivos GLB
+dom.run.addEventListener('click', optimize);
+
+function triggerBlobDownload(blob, suffix) {
+  if (!blob || !selectedFile) return;
+  const a = document.createElement('a');
+  const baseName = selectedFile.name.replace(/\.glb$/i, '');
+  const url = URL.createObjectURL(blob);
+  a.href = url;
+  a.download = `${baseName}_${suffix}.glb`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+dom.download.addEventListener('click', () => triggerBlobDownload(outputBlob, 'webAR_optimizado'));
+dom.downloadPreview.addEventListener('click', () => triggerBlobDownload(editPreviewBlob, 'recortado_editado'));
+window.addEventListener('beforeunload', freeUrls);
+
+// Inicialización de WASM de Meshoptimizer
+(async () => {
+  try {
+    await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
+    libraryReady = true;
+    dom.run.disabled = !selectedFile;
+    status(selectedFile ? 'Modelo listo para editar y optimizar.' : 'Motor listo. Selecciona un archivo GLB.', 'good');
+    log('Motor glTF-Transform 4.5.0 + Meshoptimizer 0.25.0 inicializado.');
+  } catch (e) {
+    status('No se cargó el motor WASM. Verifica tu conexión a Internet.', 'error');
+    log('Error de inicialización: ' + e);
+  }
+})();
 </script>
 </body>
 </html>
