@@ -6,10 +6,11 @@
 <meta name="theme-color" content="#030a07" />
 <title>Mesh Decimate · Estudio Editor y Optimizador GLB</title>
 <!--
-  Mesh Decimate: herramienta local de edición espacial y optimización GLB (compatible con animaciones).
+  Mesh Decimate: herramienta local de edición espacial y optimización GLB (compatible con animaciones y Draco).
   Bibliotecas abiertas desde CDN:
   - glTF Transform 4.5.0 (MIT)
   - meshoptimizer 0.25.0 (MIT)
+  - Draco glTF Decoder 1.5.7 (Apache 2.0)
   - model-viewer 4.1.0 (Apache 2.0)
 -->
 <script>
@@ -17,6 +18,7 @@
   self.ModelViewerElement.meshoptDecoderLocation =
     'https://cdn.jsdelivr.net/npm/meshoptimizer@0.25.0/meshopt_decoder.js';
 </script>
+<script src="https://www.gstatic.com/draco/versioned/decoders/1.5.7/draco_decoder_gltf.js"></script>
 <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.1.0/model-viewer.min.js"></script>
 <script type="importmap">
 {
@@ -647,7 +649,7 @@ select {
     <div class="brand-mark">M</div>
     <div>
       <h1>Mesh Decimate</h1>
-      <span>Editor espacial y optimizador GLB · Compatible con animaciones y WebAR</span>
+      <span>Editor espacial y optimizador GLB · Compatible con animaciones, Draco y WebAR</span>
     </div>
   </div>
   <div class="top-badges">
@@ -986,6 +988,7 @@ let editPreviewBlob = null;
 let origUrl = null, editUrl = null, optimUrl = null;
 let currentViewMode = 'original';
 let busy = false, libraryReady = false;
+let dracoDecoderModule = null;
 let modelHasAnimations = false;
 let modelAnimationCount = 0;
 let baseBounds = null;
@@ -1018,6 +1021,27 @@ function progress(p, message) {
   dom.progressBar.style.width = `${p}%`;
   dom.progressLabel.textContent = message;
   status(message);
+}
+
+function createIO() {
+  const deps = {
+    'meshopt.decoder': MeshoptDecoder,
+    'meshopt.encoder': MeshoptEncoder
+  };
+  if (dracoDecoderModule) {
+    deps['draco3d.decoder'] = dracoDecoderModule;
+  }
+  return new WebIO()
+    .registerExtensions(ALL_EXTENSIONS)
+    .registerDependencies(deps);
+}
+
+function stripDracoExtension(doc) {
+  for (const ext of doc.getRoot().listExtensionsUsed()) {
+    if (ext.extensionName === 'KHR_draco_mesh_compression') {
+      ext.dispose();
+    }
+  }
 }
 
 function freeUrls() {
@@ -1062,7 +1086,6 @@ function buildRotationMatrix3x3(degX, degY, degZ) {
   ];
 }
 
-// Cuaternión [x, y, z, w] equivalente exactamente a buildRotationMatrix3x3 (orden Z * Y * X)
 function eulerToQuaternion(degX, degY, degZ) {
   const hx = (degX * Math.PI) / 360;
   const hy = (degY * Math.PI) / 360;
@@ -1152,7 +1175,6 @@ function applyAnimationSafeSpatialEdits(doc, params) {
   const nodes = root.listNodes();
   const tmpVec = [0, 0, 0];
 
-  // 1. Calcular Bounding Box global en pose inicial sin modificar ningún nodo
   let minX = Infinity, maxX = -Infinity;
   let minY = Infinity, maxY = -Infinity;
   let minZ = Infinity, maxZ = -Infinity;
@@ -1196,7 +1218,6 @@ function applyAnimationSafeSpatialEdits(doc, params) {
   const hasRotation = params.rotX !== 0 || params.rotY !== 0 || params.rotZ !== 0;
   const R = buildRotationMatrix3x3(params.rotX, params.rotY, params.rotZ);
 
-  // Calcular AABB rotado (virtualmente, sin tocar vértices)
   let rMinX = Infinity, rMaxX = -Infinity;
   let rMinY = Infinity, rMaxY = -Infinity;
   let rMinZ = Infinity, rMaxZ = -Infinity;
@@ -1219,7 +1240,6 @@ function applyAnimationSafeSpatialEdits(doc, params) {
     }
   }
 
-  // 2. Si el usuario activó recorte 3D, filtrar triángulos en espacio local (conservando pivotes intactos)
   let postMinX = rMinX, postMaxX = rMaxX;
   let postMinY = rMinY, postMaxY = rMaxY;
   let postMinZ = rMinZ, postMaxZ = rMaxZ;
@@ -1303,7 +1323,6 @@ function applyAnimationSafeSpatialEdits(doc, params) {
         if (pz < postMinZ) postMinZ = pz; if (pz > postMaxZ) postMaxZ = pz;
       }
 
-      // Compactar TODOS los atributos (POSITION, NORMAL, TANGENT, TEXCOORD, JOINTS, etc.) en espacio LOCAL
       for (const semantic of prim.listSemantics()) {
         const oldAcc = prim.getAttribute(semantic);
         if (!oldAcc) continue;
@@ -1345,7 +1364,6 @@ function applyAnimationSafeSpatialEdits(doc, params) {
     }
   }
 
-  // 3. Aplicar Rotación y Pivote WebAR mediante un Nodo Contenedor Raíz (sin tocar nodos animados)
   const offsetX = params.centerXZ ? -((postMinX + postMaxX) * 0.5) : 0;
   const offsetY = params.groundY ? -postMinY : 0;
   const offsetZ = params.centerXZ ? -((postMinZ + postMaxZ) * 0.5) : 0;
@@ -1719,9 +1737,7 @@ function applySpatialEditsToDocument(doc, params) {
 
 async function inspectInitialModel(bytes) {
   await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
-  const io = new WebIO()
-    .registerExtensions(ALL_EXTENSIONS)
-    .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
+  const io = createIO();
 
   const doc = await io.readBinary(new Uint8Array(bytes));
   const root = doc.getRoot();
@@ -1849,7 +1865,7 @@ function updateEditUIReadouts() {
 }
 
 /* ==========================================================================
-   CAJA VISUAL 3D DE RECORTE (PROYECCIÓN CORREGIDA)
+   CAJA VISUAL 3D DE RECORTE
    ========================================================================== */
 
 function drawCropOverlay() {
@@ -2094,11 +2110,11 @@ async function generateEditedPreview() {
 
   try {
     await tick();
-    const io = new WebIO()
-      .registerExtensions(ALL_EXTENSIONS)
-      .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
+    const io = createIO();
 
     const doc = await io.readBinary(new Uint8Array(rawFileBytes));
+    stripDracoExtension(doc);
+
     const params = getEditParams();
     applySpatialEditsToDocument(doc, params);
     await doc.transform(prune());
@@ -2187,6 +2203,7 @@ async function display(file) {
     status('Modelo listo para editar y optimizar.', 'good');
   } catch (e) {
     status('Error al leer GLB: ' + (e?.message || e), 'error');
+    log('ERROR [Inspección]: ' + (e?.message || e));
   }
 }
 
@@ -2281,9 +2298,7 @@ async function optimize() {
     await tick();
     await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier.ready]);
 
-    const io = new WebIO()
-      .registerExtensions(ALL_EXTENSIONS)
-      .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
+    const io = createIO();
 
     etapa = 'Lectura GLB';
     progress(16, 'Leyendo modelo GLB...');
@@ -2295,6 +2310,8 @@ async function optimize() {
     }
 
     const doc = await io.readBinary(bytes);
+    stripDracoExtension(doc);
+
     const hasAnim = doc.getRoot().listAnimations().length > 0 || doc.getRoot().listSkins().length > 0;
     const tBefore = countTriangles(doc);
     origTriangleCount = tBefore;
@@ -2401,7 +2418,6 @@ async function optimize() {
    EVENTOS DE INTERFAZ
    ========================================================================== */
 
-// Pestañas laterales
 document.querySelectorAll('.tab-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     const target = btn.dataset.tab;
@@ -2415,7 +2431,6 @@ document.querySelectorAll('.tab-btn').forEach((btn) => {
   });
 });
 
-// Carga de archivo
 dom.drop.addEventListener('click', () => dom.file.click());
 dom.drop.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dom.file.click(); } });
 dom.file.addEventListener('change', () => { if (dom.file.files.length) display(dom.file.files[0]); });
@@ -2425,7 +2440,6 @@ for (const ev of ['dragenter', 'dragover']) dom.drop.addEventListener(ev, (e) =>
 for (const ev of ['dragleave', 'drop']) dom.drop.addEventListener(ev, (e) => { e.preventDefault(); dom.drop.classList.remove('drag'); });
 dom.drop.addEventListener('drop', (e) => { if (e.dataTransfer.files.length) display(e.dataTransfer.files[0]); });
 
-// Rotación
 for (const [axisKey, el] of [['x', dom.rotX], ['y', dom.rotY], ['z', dom.rotZ]]) {
   el.addEventListener('input', () => { activeSliderAxis = axisKey; updateEditUIReadouts(); });
   el.addEventListener('change', () => { activeSliderAxis = null; drawCropOverlay(); scheduleAutoPreview(); });
@@ -2441,7 +2455,6 @@ document.querySelectorAll('[data-rot]').forEach((btn) => {
   });
 });
 
-// Recorte
 for (const [axisKey, minEl, maxEl] of [['x', dom.cropXMin, dom.cropXMax], ['y', dom.cropYMin, dom.cropYMax], ['z', dom.cropZMin, dom.cropZMax]]) {
   minEl.addEventListener('input', () => {
     activeSliderAxis = axisKey;
@@ -2512,15 +2525,28 @@ dom.download.addEventListener('click', () => triggerBlobDownload(outputBlob, 'op
 dom.downloadPreview.addEventListener('click', () => triggerBlobDownload(editPreviewBlob, 'editado'));
 window.addEventListener('beforeunload', freeUrls);
 
-// Inicialización WASM
+// Inicialización WASM (Meshoptimizer + Draco)
 (async () => {
   try {
-    await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
+    const dracoPromise = typeof window.DracoDecoderModule === 'function'
+      ? window.DracoDecoderModule({
+          locateFile: (file) => `https://www.gstatic.com/draco/versioned/decoders/1.5.7/${file}`
+        })
+      : Promise.resolve(null);
+
+    const [, , , dracoMod] = await Promise.all([
+      MeshoptEncoder.ready,
+      MeshoptDecoder.ready,
+      MeshoptSimplifier.ready,
+      dracoPromise
+    ]);
+
+    dracoDecoderModule = dracoMod;
     libraryReady = true;
     dom.engineBadge.classList.add('ok');
     dom.engineBadge.innerHTML = '<span class="dot"></span>Motor listo';
     dom.run.disabled = !selectedFile;
-    log('Motor glTF-Transform 4.5.0 + Meshoptimizer 0.25.0 listo.');
+    log(`Motor glTF-Transform 4.5.0 + Meshoptimizer 0.25.0${dracoDecoderModule ? ' + Draco 1.5.7' : ''} listo.`);
   } catch (e) {
     dom.engineBadge.textContent = 'Error de motor';
     status('No se cargó el motor WASM. Revisa tu conexión.', 'error');
